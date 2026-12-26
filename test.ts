@@ -1,0 +1,111 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import { build as esbuild } from 'esbuild'
+import { parse, build, check, toEmbed, toTag, Stage, FIGURES, GROUNDS, CHARSETS, type Recipe } from './src/engine.ts'
+import type { Ball, Color, Figure, Input, Part } from './src/types.ts'
+import cat from './figures/cat.json' with { type: 'json' }
+
+// Parses what should be a figure; `why` is what was wrong with it.
+const figure = (text: string) => { const r = parse(text); return { recipe: r as Recipe, k: r?.k, why: r?.k === 'bad' ? r.why : '' } }
+const draw = (recipe: Parameters<typeof build>[0], view: any = {}) => { const c = build(recipe), g = GROUNDS[view.ground || c.ground || 'coal']; return new Stage(100, 40).render(c, { ...g, ...view, ground: g.ground }) }
+
+test('input is read as a figure, numbers or text', () => {
+  assert.deepEqual(parse('  Christmas Tree '), { k: 'figure', name: 'tree' })
+  assert.deepEqual(parse('"tree"'), { k: 'text', text: 'tree' })
+  assert.deepEqual(parse('3 5 8.5'), { k: 'bars', items: [['', 3], ['', 5], ['', 8.5]] })
+  assert.deepEqual(parse('mon 3, tue: 5\nwed = -2'), { k: 'bars', items: [['mon', 3], ['tue', 5], ['wed', -2]] })
+  for (const t of ['hello', 'happy new year 2027', '2027', 'top 10 songs of 2026 ranked']) assert.equal(parse(t)?.k, 'text', t)
+  assert.equal(parse('   '), null)
+})
+
+test('every figure draws from every side, on every ground, with every character set', () => {
+  for (const name of Object.keys(FIGURES)) for (let i = 0; i < 4; i++) {
+    const s = draw({ k: 'figure', name }, { yaw: i * 1.6, t: i, ground: Object.keys(GROUNDS)[i], chars: Object.keys(CHARSETS)[i] })
+    assert.ok(s.text().replace(/\s/g, '').length > 200, `${name} at ${i}`)
+  }
+})
+
+test('pillars carry their labels, and odd numbers do not break them', () => {
+  const out = draw({ k: 'bars', items: [['mon', 3], ['tue', 5], ['wed', 9]] }).text()
+  for (const word of ['mon', 'tue', 'wed', '3', '5', '9']) assert.ok(out.includes(word), word)
+  const odd: [string, number][][] = [[['', 0], ['', 0]], [['', -4], ['', 7]], Array.from({ length: 400 }, (_, i) => ['', i])]
+  for (const items of odd) assert.ok(draw({ k: 'bars', items }).text().length > 50)
+})
+
+test('a flat mask becomes a solid that is widest from the front', () => {
+  const w = 60, h = 30, r: Recipe = { k: 'mask', w, h, a: Buffer.alloc(w * h, 255).toString('base64') }
+  const wide = (yaw: number) => Math.max(...draw(r, { yaw, ground: 'coal' }).text().split('\n').map(l => l.length))
+  assert.ok(wide(0) > wide(Math.PI / 2) * 2)
+})
+
+const at = (f: string) => new URL(f, import.meta.url), read = (f: string) => readFileSync(at(f), 'utf8')
+
+test('every figure in figures/ and the example in the instructions can be built', () => {
+  const all = readdirSync(at('figures')).map(f => [f, read(`figures/${f}`)]).concat([['format.md', read('skills/spin-create/format.md').split('```json')[1].split('```')[0]]])
+  for (const [name, text] of all) { const r = figure(text); assert.equal(r.k, 'scene', `${name}: ${r.why}`)
+    for (const yaw of [0, 1.6, 3.1]) assert.ok(draw(r.recipe, { yaw }).text().replace(/\s/g, '').length > 200, name) }
+})
+
+test('a figure is found inside an AI answer, and mistakes are named', () => {
+  assert.equal(figure('Sure!\n```json\n{"parts":[{"shape":"ball","size":1}]}\n```\nEnjoy').k, 'scene')
+  const why = (s: object) => figure(JSON.stringify(s)).why
+  assert.match(why({ parts: [{ shape: 'blob' }] }), /parts\[0\]: unknown shape "blob"/)
+  assert.match(why({ parts: [{ parts: [{ shape: 'box', size: [1, 0, 1] }] }] }), /parts\[0\]\.parts\[0\]: box needs "size"/)
+  assert.match(why({ parts: [{ shape: 'ball', size: 1, color: 'red' }] }), /"color" must be/)
+  assert.match(why({ parts: [{ shape: 'ball', size: 1, repeat: [{ count: 100, step: [1, 0, 0] }, { count: 100, step: [0, 1, 0] }] }] }), /4000/)
+  assert.match(figure('{"parts": [').why, /JSON is broken/)
+  for (const s of [null, 3, [], {}, { parts: [null, 7, { shape: 'constructor' }] }, { parts: [{ shape: 'ball', size: 1, repeat: [null, 5] }] }]) assert.ok(check(s).length, JSON.stringify(s))
+})
+
+test('scenes keep their size, place and copies whatever units they use', () => {
+  const ball = (x: number, size: number): Ball => ({ shape: 'ball', at: [x, 0, 0], size }), wide = (parts: Part[]) => build({ k: 'scene', parts }).rx
+  assert.ok(Math.abs(wide([ball(0, 1)]) - wide([ball(500, 90)])) < .02)
+  const mirrored = build({ k: 'scene', parts: [{ ...ball(3, 1), repeat: { mirror: 'x' } }] }); let left = 0; for (let i = 0; i < mirrored.n; i++) if (mirrored.pos[i * 3] < 0) left++
+  assert.ok(Math.abs(left / mirrored.n - .5) < .01)
+  assert.ok(build({ k: 'scene', parts: [{ shape: 'box', size: [1, 1, 1], repeat: [{ count: 15, step: [1.1, 0, 0] }, { count: 15, step: [0, 1.1, 0] }, { count: 15, step: [0, 0, 1.1] }] }] }).n < 240000)
+})
+
+test('one colour means one colour, on dark and light', () => {
+  for (const ground of ['coal', 'paper']) for (const name of ['tree', 'heart']) { const s = draw({ k: 'figure', name }, { ground, tone: '#ff0000' }), t = draw({ k: 'figure', name }, { ground }); let other = 0, seen = 0
+    for (let q = 0; q < s.code.length; q++) if (s.code[q] > 32) { seen++; const [r, g, b] = s.rgb.subarray(q * 3, q * 3 + 3); if (Math.abs(g - b) > 3 || r < g) other++ }
+    assert.ok(seen > 200 && other === 0, `${name} on ${ground}: ${other} of ${seen}`); assert.ok(t.text().length > 200) }
+})
+
+test('a dim figure in one colour is as bright as a pale one', () => {
+  const peak = (color: Color) => { const s = draw({ k: 'scene', parts: [{ shape: 'ball', size: 1, color }] }, { tone: '#ff8a6b' }); let m = 0; for (let q = 0; q < s.code.length; q++) if (s.code[q] > 32) m = Math.max(m, s.rgb[q * 3]); return m }
+  assert.ok(peak('#666666') > 225, String(peak('#666666'))); assert.ok(Math.abs(peak('#666666') - peak('#eeeeee')) < 12)
+})
+
+test('the tag to copy holds only what was changed, colours as CSS, and nothing can break out of it', () => {
+  assert.equal(toTag('cat', { ground: 'page', color: '', mono: false, chars: 'all', cell: 0, speed: 1 }), '<spinning-ascii figure="cat"></spinning-ascii>')
+  assert.equal(toTag('cat', { color: '#ff0000', mono: true, speed: .5 }), '<spinning-ascii figure="cat" speed="0.5" style="--ascii-color: #ff0000"></spinning-ascii>')
+  assert.equal(toTag('cat', { mono: true, ground: 'cobalt' }), `<spinning-ascii figure="cat" style="--ascii-color: currentColor; --ascii-ground: ${GROUNDS.cobalt.ground}"></spinning-ascii>`)
+  assert.equal(toTag({ name: 'mug', parts: [] }, { color: 'var(--accent)', speed: 0 }, true), `<SpinningAscii figure={figure} speed={0} style={{ '--ascii-color': "var(--accent)" }} />`)
+  assert.ok(!toTag('"><script>', { chars: '"<>', color: '"><b>' }).slice(1, -20).includes('<'))
+})
+
+test('a figure from a .json file fits the types, and a typed one catches slips', () => {
+  const loose: Input = cat, strict: Figure = { parts: [{ shape: 'ring', size: [1, .2], color: '#ff0000' }, { parts: [{ shape: 'box', size: [1, 1, 1] }], repeat: { mirror: 'x' } }] }
+  // @ts-expect-error a box has three sizes
+  const slip: Figure = { parts: [{ shape: 'box', size: 1 }] }
+  // @ts-expect-error no such shape
+  const other: Figure = { parts: [{ shape: 'blob', size: 1 }] }
+  assert.deepEqual([check(loose), check(strict)], [[], []]); assert.ok(check(slip).length && check(other).length)
+})
+
+test('one site file holds the engine once, whatever the number of figures', () => {
+  const embed = read('skills/spin-create/embed.js'), figure = JSON.parse(read('figures/cat.json')), one = toEmbed(embed, { cat: figure }), five = toEmbed(embed, { cat: figure, b: figure, c: figure, d: figure, e: { parts: [{ shape: 'label', text: '</script>$&' }] } })
+  assert.ok(five.length - one.length < JSON.stringify(figure).length * 3 + 300)
+  for (const s of [one, five]) { assert.ok(!/__FIGURES__|<\/script/i.test(s)); new Function(s)() } // parses, and does nothing where there is no page
+})
+
+test('the package can be imported where there is no page', async () => {
+  const { names, mount } = await import('./dist/index.js'); await import('./dist/tag.js')
+  assert.ok(names.includes('cat') && names.includes('tree') && typeof mount === 'function')
+})
+
+test('the studio and the skill hold the current engine', async () => {
+  const { outputFiles: [{ text }] } = await esbuild({ entryPoints: [at('src/engine.ts').pathname], bundle: true, target: 'es2022', format: 'esm', charset: 'utf8', write: false })
+  assert.equal(read('skills/spin-create/engine.js'), text, 'run: npm run build'); assert.ok(read('index.html').includes(text.trim()), 'run: npm run build')
+})

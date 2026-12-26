@@ -1,0 +1,130 @@
+# spinning-ascii
+
+![A cat, a computer, a coffee machine and a double helix, spinning, drawn in coloured characters](assets/figures.gif)
+
+Spinning 3D objects drawn in ASCII, for any web page. Drag to spin, hover to pull them apart. Use a built-in one, or describe a new one to an AI.
+
+```html
+<spinning-ascii figure="cat"></spinning-ascii>
+```
+
+No dependencies, about 21 KB gzipped for the engine and about 1 KB for each figure.
+
+## One prompt, any object
+
+Add the skill to your coding agent (Claude Code, Cursor, Codex and others):
+
+```sh
+npx skills add riceball-tw/spinning-ascii
+```
+
+Then ask:
+
+```
+/spin-create a lighthouse, in my hero section
+```
+
+Say how it should look too: `/spin-create a lighthouse, all in our accent colour, turning slowly`. Colours come from your CSS, and speed, letters and size are attributes on the tag, so one figure can look different in two places and changing it needs no rebuild.
+
+The agent writes the object as a small JSON file, looks at it from six sides, fixes it, and puts the tag in your page. There is nothing to install. All your figures go into **one** `spinning-ascii.js`, with the engine in it once, so ten figures cost about 26 KB, not ten engines.
+
+No coding agent? Open `index.html`, type the thing, and press **Build it as an object**. It gives you a prompt for any AI; paste the answer back.
+
+## As a package
+
+For a site with a build step, or to use the built-in figures by name.
+
+Not on npm yet. Until it is, use the skill above, or clone this repository, run `npm install && npm pack`, and install the file that makes. Afterwards:
+
+```sh
+npm i spinning-ascii
+```
+
+```tsx
+import { SpinningAscii } from 'spinning-ascii/react'   // React 18 or later; safe to render on a server
+<SpinningAscii figure="cat" />
+<SpinningAscii figure={myFigureJson} speed={0.5} style={{ '--ascii-color': 'var(--accent)' }} />
+```
+
+```js
+import 'spinning-ascii/tag'                            // <spinning-ascii figure="cat"> in any framework
+
+import { mount } from 'spinning-ascii'                 // or by hand
+const fig = mount(document.getElementById('box'), 'cat')
+fig.set('donut'); fig.update({ speed: 2 }); fig.destroy()
+```
+
+In a terminal: `npx spinning-ascii cat`.
+
+### TypeScript
+
+Types come with the package. A figure your agent made can be imported as it is, and one you write yourself is checked shape by shape:
+
+```tsx
+import lighthouse from './lighthouse.json'              // needs "resolveJsonModule": true
+<SpinningAscii figure={lighthouse} />
+
+import type { Figure } from 'spinning-ascii'
+const mug: Figure = { parts: [{ shape: 'cylinder', size: [0.4, 1], color: '#e2553d' }] }
+```
+
+## What `figure` can be
+
+| You give it | You get |
+| --- | --- |
+| `cat` `computer` `rocket` `coffee machine` `tree` `donut` `planet` `heart` `helix` | a built-in figure |
+| any other words, any script, any emoji | the letters as a solid block |
+| `mon 3, tue 5, wed 9` | one pillar per number |
+| figure JSON | [any object](skills/spin-create/format.md) |
+
+From a picture: `mount(box, fromImage(img))`. A logo is cut out and given depth; a photo becomes a relief.
+
+## Colours
+
+Two CSS variables, set on the figure or on anything above it, so they can point at the ones your site already has:
+
+```css
+:root   { --ascii-color: var(--accent) }   /* every figure in one colour */
+.hero   { --ascii-ground: #101820 }        /* a background, here only */
+.footer { --ascii-color: currentColor }    /* same as the text */
+.logo   { --ascii-color: initial }         /* back to its own colours */
+a:hover { --ascii-color: tomato }
+```
+
+| | |
+| --- | --- |
+| `--ascii-color` | one colour for the whole figure. Not set: the figure's own colours |
+| `--ascii-ground` | the background. Not set: see-through, with colours adjusted to stay visible on the page behind it |
+
+Any CSS colour works, `color-mix()` and `light-dark()` included. Dark mode and hover need nothing extra.
+
+## Options
+
+The same names everywhere: attributes on the tag, props in React, options for `mount`. To find the ones you like, add `controls`, press **Adjust** on the figure, and copy the code it shows:
+
+```html
+<spinning-ascii figure="cat" controls></spinning-ascii>
+<spinning-ascii figure="cat" speed="0.4" style="--ascii-color: #ff6600"></spinning-ascii>
+```
+
+| | |
+| --- | --- |
+| `speed` | 1 is normal, 0 holds still, below 0 turns the other way |
+| `cell` | width of one character in pixels; by default 4 to 7, to suit the size |
+| `chars` | `all`, `classic`, `lines`, `binary`, or the characters to use |
+| `label` | the accessible name |
+| `controls` | an Adjust button on the figure: change these and the colours by hand, then copy the code |
+
+It fills its parent's width at 5:4; size it with CSS. Figures off screen do no work, several on screen share a time budget, and `prefers-reduced-motion` holds them still.
+
+## How it works
+
+`input → recipe → cloud → characters`, all in `src/engine.ts`. A recipe is small JSON. A cloud is tens of thousands of surface points with normals and colours. Each character cell is split into eight parts, and the character whose own shape best matches the light in them is drawn, which keeps edges sharp.
+
+## Working on it
+
+Written in TypeScript; needs Node 22.18 or later to work on, 18 or later to use. `npm install`, then `npm run build` and `npm test`, which checks the types too. The build writes `dist/` (the package and its types), `index.html` (the studio), and the skill's copies of the engine. To add a built-in figure, save its JSON in `figures/` and build.
+
+## Licence
+
+MIT

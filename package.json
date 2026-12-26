@@ -1,0 +1,70 @@
+{
+  "name": "spinning-ascii",
+  "version": "0.1.0",
+  "description": "Spinning 3D objects drawn in ASCII, for any web page. Built-in figures, words, numbers, pictures, or anything an AI can describe.",
+  "license": "MIT",
+  "author": "riceball-tw",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/riceball-tw/spinning-ascii.git"
+  },
+  "homepage": "https://github.com/riceball-tw/spinning-ascii#readme",
+  "type": "module",
+  "keywords": [
+    "ascii",
+    "ascii-art",
+    "3d",
+    "animation",
+    "react",
+    "web-component",
+    "donut",
+    "terminal"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./tag": {
+      "types": "./dist/tag.d.ts",
+      "default": "./dist/tag.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/spinning-ascii.min.js",
+  "jsdelivr": "./dist/spinning-ascii.min.js",
+  "bin": "./dist/cli.js",
+  "files": [
+    "dist",
+    "figures",
+    "skills"
+  ],
+  "scripts": {
+    "build": "node build.ts",
+    "check": "tsc",
+    "test": "tsc && node --test test.ts",
+    "prepack": "node build.ts && npm test"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "esbuild": "0.28.2",
+    "typescript": "^7.1.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

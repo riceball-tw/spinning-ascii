@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "es2023", "module": "nodenext", "lib": ["es2024", "dom", "dom.iterable"], "types": ["node"],
+    "strict": true, "noUnusedLocals": true, "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true, "allowImportingTsExtensions": true, "rewriteRelativeImportExtensions": true,
+    "skipLibCheck": true, "noEmit": true
+  },
+  "include": ["src", "*.ts"]
+}
