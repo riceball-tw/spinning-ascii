@@ -1,0 +1,24 @@
+{ "name": "dice", "ground": "coal", "tilt": 26, "front": false, "air": "none", "parts": [
+  { "at": [-0.62, 0.5, 0], "color": "#1f1a18", "parts": [
+    { "shape": "box", "size": [1, 1, 1], "round": 0.14, "color": "#fff3dc" },
+    { "shape": "box", "size": [0.98, 0.98, 0.98], "round": 0.14, "color": "#fff3dc" },
+    { "shape": "cylinder", "at": [0, 0.5, 0], "size": [0.1, 0.05], "repeat": [{ "count": 2, "step": [0.5, 0, 0] }, { "count": 3, "step": [0, 0, 0.27] }] },
+    { "shape": "cylinder", "at": [0, -0.5, 0], "size": [0.15, 0.05] },
+    { "shape": "cylinder", "at": [0, 0, 0.5], "turn": [90, 0, 0], "size": [0.1, 0.05], "repeat": [{ "count": 2, "step": [0.5, 0, 0] }, { "count": 2, "step": [0, 0.5, 0] }] },
+    { "shape": "cylinder", "at": [0, 0, 0.5], "turn": [90, 0, 0], "size": [0.1, 0.05] },
+    { "shape": "cylinder", "at": [0, 0, -0.5], "turn": [90, 0, 0], "size": [0.1, 0.05], "repeat": { "count": 2, "step": [0.5, 0.5, 0] } },
+    { "shape": "cylinder", "at": [0.5, 0, 0], "turn": [0, 0, 90], "size": [0.1, 0.05], "repeat": { "count": 3, "step": [0, 0.26, 0.26] } },
+    { "shape": "cylinder", "at": [-0.5, 0, 0], "turn": [0, 0, 90], "size": [0.1, 0.05], "repeat": [{ "count": 2, "step": [0, 0.5, 0] }, { "count": 2, "step": [0, 0, 0.5] }] }
+  ] },
+  { "at": [0.52, 0.62, 0.22], "turn": [0, 0, 26], "color": "#fff3dc", "parts": [
+    { "shape": "box", "size": [1, 1, 1], "round": 0.14, "color": "#e23b2e" },
+    { "shape": "box", "size": [0.98, 0.98, 0.98], "round": 0.14, "color": "#e23b2e" },
+    { "shape": "cylinder", "at": [0, 0.5, 0], "size": [0.16, 0.05] },
+    { "shape": "cylinder", "at": [0, -0.5, 0], "size": [0.1, 0.05], "repeat": [{ "count": 2, "step": [0.5, 0, 0] }, { "count": 3, "step": [0, 0, 0.27] }] },
+    { "shape": "cylinder", "at": [0, 0, 0.5], "turn": [90, 0, 0], "size": [0.1, 0.05], "repeat": { "count": 2, "step": [0.5, 0.5, 0] } },
+    { "shape": "cylinder", "at": [0, 0, -0.5], "turn": [90, 0, 0], "size": [0.1, 0.05], "repeat": [{ "count": 2, "step": [0.5, 0, 0] }, { "count": 2, "step": [0, 0.5, 0] }] },
+    { "shape": "cylinder", "at": [0, 0, -0.5], "turn": [90, 0, 0], "size": [0.1, 0.05] },
+    { "shape": "cylinder", "at": [0.5, 0, 0], "turn": [0, 0, 90], "size": [0.1, 0.05], "repeat": { "count": 3, "step": [0, 0.26, 0.26] } },
+    { "shape": "cylinder", "at": [-0.5, 0, 0], "turn": [0, 0, 90], "size": [0.1, 0.05], "repeat": [{ "count": 2, "step": [0, 0.5, 0] }, { "count": 2, "step": [0, 0, 0.5] }] }
+  ] }
+] }

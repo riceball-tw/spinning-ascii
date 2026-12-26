@@ -1,0 +1,22 @@
+{ "name": "telephone", "ground": "rose", "tilt": 20, "front": true, "air": "none", "parts": [
+  { "shape": "box", "at": [0, 0.1, 0.05], "size": [1.9, 0.2, 1.8], "round": 0.09, "color": "#a81f1c" },
+  { "shape": "plate", "turn": [0, -90, 0], "points": [[-0.75, 0.1], [0.9, 0.1], [0.88, 0.3], [0.22, 1.02], [-0.5, 1.02], [-0.7, 0.8]], "size": 1.6, "color": "#dc3028" },
+
+  { "at": [0, 0.68, 0.6], "turn": [-42, 0, 0], "parts": [
+    { "shape": "cylinder", "turn": [90, 0, 0], "size": [0.6, 0.12], "color": "#7d1414" },
+    { "shape": "cylinder", "at": [0, 0, 0.05], "turn": [90, 0, 0], "size": [0.54, 0.14], "color": "#fff3dc" },
+    { "shape": "cylinder", "at": [0, 0.39, 0.11], "turn": [90, 0, 0], "size": [0.085, 0.05], "color": "#3a2430", "repeat": { "around": 10, "axis": "z" } },
+    { "shape": "cylinder", "at": [0, 0, 0.12], "turn": [90, 0, 0], "size": [0.21, 0.08], "color": "#dc3028" },
+    { "shape": "box", "at": [0.48, -0.32, 0.12], "turn": [0, 0, -34], "size": [0.2, 0.08, 0.1], "color": "#d8c4c0" }
+  ] },
+
+  { "shape": "box", "at": [0.5, 1.1, -0.14], "size": [0.2, 0.26, 0.5], "round": 0.05, "color": "#a81f1c", "repeat": { "mirror": "x" } },
+  { "shape": "tube", "path": [[-0.9, 1.3, -0.14], [-0.5, 1.44, -0.14], [0, 1.47, -0.14], [0.5, 1.44, -0.14], [0.9, 1.3, -0.14]], "size": 0.15, "color": "#dc3028" },
+  { "shape": "cone", "at": [0.98, 1.14, -0.14], "turn": [0, 0, 12], "size": [0.33, 0.2, 0.36], "color": "#dc3028", "repeat": { "mirror": "x" } },
+  { "shape": "cylinder", "at": [1.02, 0.95, -0.14], "turn": [0, 0, 12], "size": [0.34, 0.1], "color": "#7d1414", "repeat": { "mirror": "x" } },
+
+  { "at": [-1.02, 0.5, -0.14], "parts": [
+    { "shape": "ring", "at": [0, 0.4, 0], "turn": [0, 0, 90], "size": [0.07, 0.045], "color": "#7d1414", "repeat": { "count": 14, "twist": 14, "axis": "z", "step": [0, 0, 0] } }
+  ] },
+  { "shape": "box", "at": [0, 0.52, -0.73], "size": [0.9, 0.06, 0.06], "round": 0, "color": "#7d1414", "repeat": { "count": 3, "step": [0, 0.13, 0] } }
+] }

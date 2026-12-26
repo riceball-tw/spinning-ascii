@@ -1,0 +1,31 @@
+{ "name": "astronaut", "ground": "cobalt", "tilt": 12, "front": true, "air": "stars", "parts": [
+  { "shape": "ball", "at": [0, 1.88, 0], "size": [0.62, 0.58, 0.58], "color": "#fbfaf4" },
+  { "shape": "ball", "at": [0, 1.86, 0.2], "size": [0.48, 0.43, 0.45], "color": "#ffa62b" },
+  { "shape": "ring", "at": [0, 1.86, 0.32], "turn": [90, 0, 0], "size": [0.5, 0.075], "stretch": [1, 1, 0.92], "color": "#7f90ab" },
+  { "shape": "ball", "at": [-0.2, 2.02, 0.56], "turn": [0, 0, 35], "size": [0.14, 0.065, 0.06], "color": "#ffffff", "glow": 1 },
+  { "shape": "cylinder", "at": [0.63, 1.86, -0.05], "turn": [0, 0, 90], "size": [0.17, 0.14], "color": "#ff6a3d", "repeat": { "mirror": "x" } },
+
+  { "shape": "ring", "at": [0, 1.36, 0], "size": [0.36, 0.08], "color": "#7f90ab" },
+  { "shape": "box", "at": [0, 0.98, 0], "size": [0.94, 0.8, 0.6], "round": 0.24, "color": "#f1efe6" },
+  { "shape": "box", "at": [0, 1.02, 0.31], "size": [0.54, 0.34, 0.1], "round": 0.04, "color": "#4a5878" },
+  { "shape": "ball", "at": [0, 1.07, 0.37], "size": 0.062, "color": ["#ff5a4a", "#ffd83d", "#8ff06a"], "glow": 1.1, "blink": true, "repeat": { "count": 3, "step": [0.16, 0, 0] } },
+  { "shape": "box", "at": [0, 0.93, 0.37], "size": [0.4, 0.05, 0.03], "color": "#fbfaf4" },
+  { "shape": "ring", "at": [0, 0.62, 0], "size": [0.42, 0.075], "stretch": [1, 1, 0.74], "color": "#ff6a3d" },
+
+  { "shape": "tube", "path": [[0.4, 1.18, 0], [0.7, 1.12, 0.03], [0.95, 1.3, 0.08], [1.06, 1.6, 0.12]], "size": 0.17, "color": "#f1efe6" },
+  { "shape": "ring", "at": [1.04, 1.55, 0.12], "turn": [0, 0, -18], "size": [0.14, 0.055], "color": "#7f90ab" },
+  { "shape": "ball", "at": [1.12, 1.78, 0.13], "turn": [0, 0, -18], "size": [0.19, 0.22, 0.17], "color": "#ff6a3d" },
+  { "shape": "ball", "at": [0.95, 1.8, 0.17], "turn": [0, 0, 35], "size": [0.075, 0.15, 0.08], "color": "#ff6a3d" },
+  { "shape": "tube", "path": [[-0.4, 1.2, 0], [-0.66, 1.08, 0.03], [-0.76, 0.82, 0.1], [-0.74, 0.58, 0.18]], "size": 0.17, "color": "#f1efe6" },
+  { "shape": "ball", "at": [-0.68, 1.05, 0.04], "size": 0.17, "color": "#f1efe6" },
+  { "shape": "ring", "at": [-0.74, 0.62, 0.17], "turn": [-15, 0, 0], "size": [0.14, 0.055], "color": "#7f90ab" },
+  { "shape": "ball", "at": [-0.73, 0.42, 0.22], "size": [0.17, 0.2, 0.18], "color": "#ff6a3d" },
+
+  { "shape": "tube", "path": [[0.22, 0.6, 0], [0.27, 0.34, 0.03], [0.29, 0.1, 0]], "size": 0.22, "color": "#f1efe6", "repeat": { "mirror": "x" } },
+  { "shape": "ring", "at": [0.28, 0.12, 0.01], "size": [0.19, 0.06], "color": "#7f90ab", "repeat": { "mirror": "x" } },
+  { "shape": "ball", "at": [0.3, -0.08, 0.08], "size": [0.24, 0.18, 0.34], "color": "#ff6a3d", "repeat": { "mirror": "x" } },
+
+  { "shape": "box", "at": [0, 1.1, -0.45], "size": [0.96, 1.04, 0.4], "round": 0.12, "color": "#b9c4d6" },
+  { "shape": "cylinder", "at": [0.22, 1.04, -0.68], "size": [0.18, 0.76], "color": "#ff6a3d", "repeat": { "mirror": "x" } },
+  { "shape": "ball", "at": [0, 1.5, -0.66], "size": 0.07, "color": "#8ff06a", "glow": 1.1, "blink": true }
+] }

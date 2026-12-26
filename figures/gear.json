@@ -1,0 +1,13 @@
+{ "name": "gear", "ground": "paper", "tilt": 14, "front": true, "air": "none", "parts": [
+  { "turn": [0, 10, 0], "parts": [
+    { "at": [-0.778, 0, 0], "turn": [0, 45, 0], "color": ["#1f7a94", "#ee5a2a"], "repeat": { "around": 2, "axis": "z" }, "parts": [
+      { "turn": [0, 0, 11.25], "parts": [
+        { "shape": "lathe", "turn": [90, 0, 0], "profile": [[0.62, -0.19], [0.62, 0.19], [0.86, 0.19], [0.86, -0.19], [0.62, -0.19]], "stretch": [1, 1.1, 1] },
+        { "shape": "plate", "at": [0, 0.8, 0], "points": [[-0.23, 0], [-0.2, 0.18], [-0.12, 0.42], [0.12, 0.42], [0.2, 0.18], [0.23, 0]], "size": 0.3, "stretch": [1, 1, 1.4], "repeat": { "around": 8, "axis": "z" } },
+        { "shape": "box", "at": [0, 0.42, 0], "size": [0.17, 0.46, 0.22], "repeat": { "around": 4, "axis": "z" } },
+        { "shape": "cylinder", "turn": [90, 0, 0], "size": [0.27, 0.54], "color": "#f2ad2e" },
+        { "shape": "cylinder", "turn": [90, 0, 0], "size": [0.13, 0.76], "color": "#2b2b33" }
+      ] }
+    ] }
+  ] }
+] }

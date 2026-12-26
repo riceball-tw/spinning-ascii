@@ -1,0 +1,27 @@
+{ "name": "typewriter", "ground": "spruce", "tilt": 24, "front": true, "air": "none", "parts": [
+  { "shape": "box", "at": [0, 0.16, 0.1], "size": [2.3, 0.32, 2.1], "round": 0.1, "color": "#7fd0bd" },
+  { "shape": "box", "at": [0, 0.55, -0.4], "size": [2.3, 0.7, 1.1], "round": 0.14, "color": "#a8ead6" },
+  { "shape": "cylinder", "at": [0, 0.8, -0.05], "turn": [70, 0, 0], "size": [0.5, 0.3], "color": "#28363e" },
+  { "shape": "box", "at": [0, 0.82, 0.12], "turn": [-20, 0, 0], "size": [0.05, 0.5, 0.04], "round": 0, "color": "#e8edf0", "repeat": { "count": 5, "step": [0.13, 0, 0] } },
+  { "shape": "cylinder", "at": [0.75, 0.93, -0.2], "size": [0.26, 0.12], "color": "#28363e", "repeat": { "mirror": "x" } },
+  { "shape": "cylinder", "at": [0.75, 1.0, -0.2], "size": [0.1, 0.08], "color": "#ffc83d", "repeat": { "mirror": "x" } },
+
+  { "shape": "cylinder", "at": [0, 1.12, -0.6], "turn": [0, 0, 90], "size": [0.2, 2.5], "color": "#3a4a54" },
+  { "shape": "cylinder", "at": [1.33, 1.12, -0.6], "turn": [0, 0, 90], "size": [0.24, 0.2], "color": "#ffc83d", "repeat": { "mirror": "x" } },
+  { "shape": "tube", "path": [[-1.2, 1.2, -0.5], [-1.35, 1.35, -0.3], [-1.45, 1.4, 0]], "size": 0.05, "color": "#e8edf0" },
+
+  { "at": [0, 1.75, -0.78], "turn": [-10, 0, 0], "parts": [
+    { "shape": "box", "size": [1.5, 1.4, 0.05], "round": 0.01, "color": "#fffaf0" },
+    { "shape": "box", "at": [-0.05, 0.45, 0.035], "size": [1.1, 0.07, 0.03], "round": 0, "color": "#5a6a78", "repeat": { "count": 2, "step": [0, -0.2, 0] } },
+    { "shape": "box", "at": [-0.05, 0.15, 0.035], "size": [1.1, 0.07, 0.03], "round": 0, "color": "#5a6a78" },
+    { "shape": "box", "at": [-0.3, -0.05, 0.035], "size": [0.6, 0.07, 0.03], "round": 0, "color": "#5a6a78" }
+  ] },
+
+  { "at": [0, 0.42, 0.68], "turn": [14, 0, 0], "parts": [
+    { "shape": "box", "size": [2.0, 0.16, 0.86], "round": 0.03, "color": "#28363e" },
+    { "shape": "cylinder", "at": [0, 0.13, -0.12], "size": [0.085, 0.12], "color": "#fff6e3", "repeat": [{ "count": 3, "step": [0.04, 0, 0.21] }, { "count": 8, "step": [0.225, 0, 0] }] },
+    { "shape": "box", "at": [0, 0.12, 0.34], "size": [1.1, 0.1, 0.12], "round": 0.04, "color": "#ffc83d" }
+  ] },
+
+  { "shape": "box", "at": [0, 0.52, -0.95], "size": [1.5, 0.08, 0.05], "round": 0, "color": "#28363e", "repeat": { "count": 3, "step": [0, 0.17, 0] } }
+] }

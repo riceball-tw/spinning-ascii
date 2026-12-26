@@ -1,0 +1,13 @@
+{ "name": "rubber duck", "ground": "cobalt", "tilt": 14, "front": true, "air": "none", "parts": [
+  { "turn": [0, 38, 0], "parts": [
+    { "shape": "ball", "at": [0, 0.55, -0.05], "size": [0.76, 0.56, 0.98], "color": "#ffd42e" },
+    { "shape": "lathe", "at": [0, 0.92, -0.86], "turn": [-48, 0, 0], "profile": [[0, -0.4], [0.3, -0.25], [0.34, 0], [0.17, 0.32], [0, 0.55]], "smooth": true, "stretch": [1, 1, 0.62], "color": "#ffd42e" },
+    { "shape": "lathe", "at": [0.7, 0.66, -0.1], "turn": [-66, 0, -6], "profile": [[0, -0.46], [0.24, -0.34], [0.3, -0.05], [0.18, 0.36], [0, 0.66]], "smooth": true, "stretch": [0.5, 1, 1], "color": "#ff9f1a", "repeat": { "mirror": "x" } },
+    { "shape": "ball", "at": [0, 1.46, 0.42], "size": [0.58, 0.55, 0.56], "color": "#ffe052" },
+    { "shape": "ball", "at": [0, 1.4, 1.03], "turn": [-16, 0, 0], "size": [0.33, 0.1, 0.32], "color": "#ff7a1f" },
+    { "shape": "ball", "at": [0, 1.27, 0.96], "turn": [8, 0, 0], "size": [0.25, 0.09, 0.23], "color": "#e0481c" },
+    { "shape": "ball", "at": [0.27, 1.63, 0.86], "turn": [0, 28, 0], "size": [0.14, 0.18, 0.08], "color": "#ffffff", "repeat": { "mirror": "x" } },
+    { "shape": "ball", "at": [0.27, 1.62, 0.93], "turn": [0, 28, 0], "size": [0.085, 0.12, 0.05], "color": "#14181c", "repeat": { "mirror": "x" } },
+    { "shape": "ball", "at": [0.3, 1.67, 0.98], "size": 0.032, "color": "#ffffff", "glow": 1, "repeat": { "mirror": "x" } }
+  ] }
+] }
