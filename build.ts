@@ -22,7 +22,7 @@ await Promise.all([
   build({ ...all, entryPoints: ['src/index.ts', 'src/react.ts', 'src/tag.ts', 'src/cli.ts'], outdir: 'dist', format: 'esm', splitting: true, external: ['react', 'node:fs'], chunkNames: 'engine-[hash]' }),
   build({ ...all, entryPoints: ['src/tag.ts'], outfile: 'dist/spinning-ascii.min.js', format: 'iife', minify: true }),
   build({ ...all, entryPoints: ['src/embed.ts'], outfile: 'skills/spin-create/embed.js', format: 'iife', minify: true }),
-  build({ ...all, entryPoints: ['src/engine.ts'], outfile: 'skills/spin-create/engine.js', format: 'esm', charset: 'utf8' }),
+  build({ ...all, entryPoints: ['src/engine.ts'], outfile: 'skills/spin-create/engine.mjs', format: 'esm', charset: 'utf8' }),
   promisify(execFile)(process.execPath, [at('node_modules/typescript/bin/tsc').pathname, '-p', 'tsconfig.types.json'], { cwd: dir }).catch(e => { console.error(e.stdout); process.exit(1) }),
 ])
 
@@ -30,7 +30,7 @@ await Promise.all([
 for (const f of ['controls', 'engine', 'figures']) rmSync(at(`dist/${f}.d.ts`))
 for (const f of readdirSync(at('dist')).filter(f => f.endsWith('.d.ts'))) writeFileSync(at(`dist/${f}`), read(`dist/${f}`).replace(/(['"]\.\/[\w-]+)\.ts(['"])/g, '$1.js$2'))
 
-const fill: Record<string, string> = { ENGINE: read('skills/spin-create/engine.js').trim() + '\nglobalThis.spin = { mount, parse, toPage, toScript, toEmbed, toTag, rasterText, rasterImage, GROUNDS }',
+const fill: Record<string, string> = { ENGINE: read('skills/spin-create/engine.mjs').trim() + '\nglobalThis.spin = { mount, parse, toPage, toScript, toEmbed, toTag, rasterText, rasterImage, GROUNDS }',
   EMBED: read('skills/spin-create/embed.js').trim(), FIGURES: JSON.stringify(figures).replace(/</g, '\\u003c'), FORMAT: read('skills/spin-create/format.md').trim() }
 if (/<\/script/i.test(fill.EMBED + fill.FORMAT + fill.ENGINE)) throw new Error('a closing script tag would cut the page short')
 writeFileSync(at('index.html'), read('src/studio.html').replace(/\/\*(ENGINE|EMBED|FIGURES|FORMAT)\*\//g, (_, k: string) => fill[k]))

@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { build as esbuild } from 'esbuild'
 import { parse, build, check, toEmbed, toTag, Stage, FIGURES, GROUNDS, CHARSETS, type Recipe } from './src/engine.ts'
 import type { Ball, Color, Figure, Input, Part } from './src/types.ts'
@@ -100,6 +103,15 @@ test('one site file holds the engine once, whatever the number of figures', () =
   for (const s of [one, five]) { assert.ok(!/__FIGURES__|<\/script/i.test(s)); new Function(s)() } // parses, and does nothing where there is no page
 })
 
+test('the skill runs in a project of the older module kind, which npm init makes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spin-')), skill = join(dir, '.claude/skills/spin-create')
+  try {
+    cpSync(at('skills/spin-create'), skill, { recursive: true }); writeFileSync(join(dir, 'package.json'), '{ "type": "commonjs" }'); cpSync(at('figures/cat.json'), join(dir, 'cat.json'))
+    execFileSync(process.execPath, [join(skill, 'make.mjs'), join(dir, 'cat.json')])
+    for (const f of ['spinning-ascii.js', 'preview.html', 'cat-look.png']) assert.ok(existsSync(join(dir, f)), f)
+  } finally { rmSync(dir, { recursive: true }) }
+})
+
 test('the package can be imported where there is no page', async () => {
   const { names, mount } = await import('./dist/index.js'); await import('./dist/tag.js')
   assert.ok(names.includes('cat') && names.includes('tree') && typeof mount === 'function')
@@ -107,5 +119,5 @@ test('the package can be imported where there is no page', async () => {
 
 test('the studio and the skill hold the current engine', async () => {
   const { outputFiles: [{ text }] } = await esbuild({ entryPoints: [at('src/engine.ts').pathname], bundle: true, target: 'es2022', format: 'esm', charset: 'utf8', write: false })
-  assert.equal(read('skills/spin-create/engine.js'), text, 'run: npm run build'); assert.ok(read('index.html').includes(text.trim()), 'run: npm run build')
+  assert.equal(read('skills/spin-create/engine.mjs'), text, 'run: npm run build'); assert.ok(read('index.html').includes(text.trim()), 'run: npm run build')
 })

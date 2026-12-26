@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { deflateSync, gzipSync } from 'node:zlib'
 import { dirname, join, basename } from 'node:path'
-import { parse, build, Stage, GROUNDS, toEmbed, toScript, toTag } from './engine.js'
+import { parse, build, Stage, GROUNDS, toEmbed, toScript, toTag } from './engine.mjs'
 
 const here = f => readFileSync(new URL(f, import.meta.url), 'utf8'), args = process.argv.slice(2), tint = args.includes('--color') ? args.splice(args.indexOf('--color'), 2)[1] : '', terminal = args.includes('--terminal'), files = args.filter(a => !a.startsWith('--'))
 if (!files.length) { console.error('Usage: node make.mjs <figure>.json [more.json …] [--color "#rrggbb"] [--terminal]'); process.exit(2) }
@@ -35,7 +35,7 @@ let failed = false
 for (const f of files) {
   const recipe = load(f), name = basename(f, '.json'); if (recipe.k === 'bad') { console.error(`${f}\n${recipe.why}\n`); failed = true; continue }
   const cloud = build(recipe), ground = recipe.ground || 'coal', look = GROUNDS[ground], G = rgb(look.ground), [image, views] = sheet(recipe, cloud, look), near = new Set()
-  writeFileSync(join(dir, `${name}-look.png`), image); if (terminal) writeFileSync(join(dir, `${name}.mjs`), toScript(here('./engine.js'), name, recipe, { ground, color: tint }))
+  writeFileSync(join(dir, `${name}-look.png`), image); if (terminal) writeFileSync(join(dir, `${name}.mjs`), toScript(here('./engine.mjs'), name, recipe, { ground, color: tint }))
   const scan = ps => ps.forEach(p => { if (p.parts) scan(p.parts); for (const c of [p.color || []].flat()) if (c !== 'ink' && !p.glow && !tint) { const v = c.length === 4 ? [1, 2, 3].map(i => parseInt(c[i] + c[i], 16)) : rgb(c); if (Math.abs(light(v) - light(G)) < 22) near.add(c) } }); scan(recipe.parts)
   console.log(new Stage(100, 44).render(cloud, { ...look, tone: tint || null, yaw: .5, t: .4 }).text())
   console.log(`\n${name}: ${cloud.n} points.${near.size ? ` Too close in brightness to ${ground}, so hard to see: ${[...near].join(', ')}.` : ''}\nLook at ${join(dir, `${name}-look.png`)}: ${views}\n`)
