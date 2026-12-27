@@ -58,6 +58,14 @@ const EXAMPLES: Record<keyof typeof PARTS, string> = {
 { "shape": "label",
   "at": [0, 0.5, 0],
   "text": "hello" }`,
+  sparks: `{ "shape": "cylinder",
+  "size": [0.5, 0.3],
+  "color": "#8e9ba6" },
+{ "shape": "sparks",
+  "at": [0, 0.8, 0],
+  "size": [0.3, 0.7, 1.2],
+  "color": ["#ffd83d", "#ff7a1a"],
+  "count": 90 }`,
 }
 const shapes = Object.keys(PARTS).map(name => {
   const part = EXAMPLES[name as keyof typeof PARTS], words = format.match(new RegExp(`^\\| \`${name}\` \\| (.+) \\|$`, 'm'))?.[1]

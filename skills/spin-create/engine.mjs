@@ -47,6 +47,9 @@ var Builder = class {
   rand;
   labels = [];
   sprites = [];
+  sparks = [];
+  /** Circles, as [radius, y], that must fit in as well. */
+  room = [];
   inked = [];
   pose = null;
   cap = Infinity;
@@ -218,6 +221,11 @@ var Builder = class {
       hi = Math.max(hi, d[i + 1]);
       rx = Math.max(rx, Math.hypot(d[i], d[i + 2]));
     }
+    for (const [r, y] of this.room) {
+      lo = Math.min(lo, y);
+      hi = Math.max(hi, y);
+      rx = Math.max(rx, r);
+    }
     const cy = (lo + hi) / 2, rim = Array.from({ length: 25 }, () => [-1, 0]);
     for (let i = 0; i < d.length; i += 11) {
       const y = d[i + 1], far = Math.hypot(d[i], d[i + 2]), band = rim[Math.round((y - lo) / (hi - lo || 1) * 24)];
@@ -234,13 +242,15 @@ var Builder = class {
       rnd: new Float32Array(n),
       rx,
       ry: (hi - lo) / 2,
-      rim: rim.filter((b) => b[0] >= 0),
+      rim: [...rim.filter((b) => b[0] >= 0), ...this.room.map(([r, y]) => [r, y - cy])],
       s: this.s,
       tilt: 0.16,
       face: 0,
       ground: null,
       labels: this.labels.map((l) => ({ ...l, y: l.y - cy })),
       sprites: this.sprites,
+      sparks: this.sparks,
+      mid: cy,
       inked: this.inked,
       ...o
     };
@@ -456,13 +466,15 @@ var PARTS = {
     reach: (p) => [...span(p.points).slice(0, 2), [-p.size / 2, p.size / 2]],
     draw: (b, p, c, glow, phase) => b.plate(p.points, p.size, p.smooth, c, { glow, phase })
   },
-  label: { needs: { text: [(v) => typeof v === "string" && v.length > 0, "some text"] }, reach: () => ends([0, 0, 0]) }
+  label: { needs: { text: [(v) => typeof v === "string" && v.length > 0, "some text"] }, reach: () => ends([0, 0, 0]) },
+  sparks: { needs: { size: [(v) => isVec(3)(v) && v[0] >= 0 && v[1] >= 0 && v[2] > 0, "[bottom radius, top radius, height]"] }, reach: (p) => PARTS.cone.reach({ ...p, shape: "cone" }) }
 };
 var kindOf = (p) => PARTS[p.shape];
 var AXES = ["x", "y", "z"];
 function check(figure) {
   const scene = figure;
   const bad = [], say = (w, t) => bad.length < 12 && bad.push(`${w}: ${t}`), copies = (p) => [p.repeat || []].flat().reduce((n, r) => n * (r?.mirror ? 2 : r?.around || r?.count || 1), 1);
+  let solid = false;
   const look = (parts, where, many) => {
     if (!Array.isArray(parts) || !parts.length) return say(where, "must be a list with at least one part");
     let total = 0;
@@ -471,7 +483,8 @@ function check(figure) {
       if (!p || typeof p !== "object") return say(w, "must be an object");
       if (p.parts) total += look(p.parts, `${w}.parts`, n) || 0;
       else {
-        total += n;
+        solid ||= p.shape !== "sparks";
+        total += p.shape === "sparks" ? n * (p.count ?? 60) : n;
         const kind = Object.hasOwn(PARTS, p.shape) && PARTS[p.shape];
         if (!kind) return say(w, `unknown shape "${p.shape}". Use ${Object.keys(PARTS).join(", ")}, or "parts" for a group`);
         for (const [key, [ok, want]] of Object.entries(kind.needs)) if (!ok(p[key])) say(w, `${p.shape} needs "${key}": ${want}`);
@@ -483,6 +496,9 @@ function check(figure) {
         ["glow", isNum, "a number"],
         ["rough", isNum, "a number"],
         ["round", isNum, "a number"],
+        ["count", (v) => Number.isInteger(v) && v > 0 && v <= 400, "a whole number from 1 to 400"],
+        ["speed", isNum, "a number"],
+        ["chars", (v) => typeof v === "string" && v.trim().length > 0, "the characters to use"],
         ["color", (v) => v === "ink" || isColor(v) || Array.isArray(v) && v.length && v.every((c) => c === "ink" || isColor(c)), 'a "#rrggbb" colour, "ink", or a list of them'],
         ["stripe", (v) => isColor(v?.color) && v.every > 0, "{ color, every, axis }"]
       ]) if (p[key] !== void 0 && !ok(p[key])) say(w, `"${key}" must be ${want}`);
@@ -492,6 +508,7 @@ function check(figure) {
   };
   if (!scene || typeof scene !== "object") return ['The figure must be a JSON object with "parts".'];
   if (look(scene.parts, "parts", 1) > 4e3) say("parts", "more than 4000 copies in all; repeat fewer");
+  if (!solid && !bad.length) say("parts", "sparks need something solid to come from");
   if (scene.ground !== void 0 && !Object.hasOwn(GROUNDS, scene.ground)) say("ground", `must be one of ${Object.keys(GROUNDS).join(", ")}`);
   return bad;
 }
@@ -521,7 +538,7 @@ function buildScene(data) {
   const walk = (parts, pose, visit, given = {}) => {
     for (const p of parts) poses(p).forEach((q, i) => {
       const at = join(pose, q), color = p.color ?? given.color, own = { color: Array.isArray(color) && p.color ? color[i % color.length] : color };
-      "parts" in p ? walk(p.parts, at, visit, own) : visit({ ...p, color: Array.isArray(own.color) ? own.color[i % own.color.length] : own.color }, at);
+      "parts" in p ? walk(p.parts, at, visit, own) : visit({ ...p, color: Array.isArray(own.color) ? own.color[i % own.color.length] : own.color }, at, [color ?? []].flat());
     });
   };
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
@@ -537,10 +554,26 @@ function buildScene(data) {
     const b = new Builder(11);
     b.cap = 11 * 23e4;
     try {
-      walk(sc.parts, rest, (p, { o, t }) => {
+      walk(sc.parts, rest, (p, { o, t }, colors) => {
         const T = t.map((v, i) => v - mid[i]), c = !p.color || p.color === "ink" ? INK : hex(p.color);
         if (p.shape === "label") {
           b.labels.push({ x: T[0] * k, y: T[1] * k, z: T[2] * k, text: p.text, color: p.color && p.color !== "ink" ? c : null });
+          return;
+        }
+        if (p.shape === "sparks") {
+          const [foot, head, h] = p.size, R2 = b.rand, marks = [...p.chars ?? "*+:.'"].filter((m) => m.trim()), any = (l) => l[R2() * l.length | 0];
+          const put = (v) => go(o, v).map((n, i) => (n + T[i]) * k);
+          for (let i = 0; i < 16; i++) {
+            const r = i % 2 ? head : foot, a = i / 16 * TAU, [x, y, z] = put([r * Math.cos(a), (i % 2 - 0.5) * h, r * Math.sin(a)]);
+            b.room.push([Math.hypot(x, z), y]);
+          }
+          for (let i = p.count ?? 60; i--; ) {
+            const a = R2() * TAU, far = Math.sqrt(R2()), from = R2(), pace = (p.speed ?? 1) / 3 * (0.7 + R2() * 0.6), tint = colors.length ? any(colors) : "ink";
+            b.sparks.push({ ch: any(marks), color: tint === "ink" ? null : hex(tint), at(t2) {
+              const y = ((from + pace * t2) % 1 + 1) % 1, r = mix(foot, head, y) * far, q = a + y * 2;
+              return [...put([r * Math.cos(q), (y - 0.5) * h, r * Math.sin(q)]), Math.min(1, 5 * y, 5 - 5 * y)];
+            } });
+          }
           return;
         }
         b.pose = { o, t: T, k, stretch: p.stretch, rough: p.rough, stripe: p.stripe && { color: hex(p.stripe.color), every: p.stripe.every, axis: Math.max(0, AXES.indexOf(p.stripe.axis || "y")) } };
@@ -877,6 +910,8 @@ var Stage = class {
   lum;
   code;
   rgb;
+  /** The cells that hold a spark. */
+  loose = [];
   constructor(cols, rows) {
     this.resize(cols, rows);
   }
@@ -907,6 +942,7 @@ var Stage = class {
     depth.fill(-1e9);
     id.fill(-1);
     code.fill(32);
+    this.loose = [];
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), fw = W - (left + right) * SX, fh = H - (top + bottom) * SY;
     let reach = 0;
     for (const [r, y] of c.rim) for (const z of [r, -r]) reach = Math.max(reach, Math.abs(y * cp - z * sp) * FAR / (FAR - y * sp - z * cp));
@@ -955,6 +991,11 @@ var Stage = class {
         lum[o] = l;
       }
     }
+    const legible = (A) => {
+      const d = lightOf(A) - bright, short = 0.17 - Math.abs(d);
+      if (short > 0) for (let k = 0, to = d > (paper ? 0.05 : -0.05) ? 255 : 0; k < 3; k++) A[k] = mix(A[k], to, short * 1.9);
+      return A;
+    };
     const pick = matcher(chars), cr = c.rgb, V = new Float32Array(8);
     for (let R = 0, q = 0; R < rows; R++) for (let C = 0; C < cols; C++, q++) {
       let hits = 0, sum = 0, L = 0, r = 0, g = 0, b = 0, most = 0;
@@ -982,10 +1023,7 @@ var Stage = class {
       code[q] = pick(key);
       L = Math.min(1, L / sum);
       const A = one ? tone : [r / sum, g / sum, b / sum], o = q * 3;
-      if ((c.rescue || view.rescue) && !one) {
-        const d = lightOf(A) - bright, short = 0.17 - Math.abs(d);
-        if (short > 0) for (let k = 0, to = d > (paper ? 0.05 : -0.05) ? 255 : 0; k < 3; k++) A[k] = mix(A[k], to, short * 1.9);
-      }
+      if ((c.rescue || view.rescue) && !one) legible(A);
       for (let k = 0; k < 3; k++) rgb[o + k] = paper ? one ? mix(A[k], ground[k], L * 0.45) : A[k] * mix(0.42, 0.92, L) : mix(ground[k], mix(A[k], 255, Math.max(0, L - 0.85) * 1.6), Math.min(1, 0.42 + 0.62 * L));
     }
     const put = (C, R, ch, col, a) => {
@@ -1002,6 +1040,13 @@ var Stage = class {
       const y = ((s.y - s.v * t) % 3.2 + 3.2) % 3.2 - 1.6, [C, R, d] = spot(s.x + (s.v ? 0.06 * Math.sin(t + s.w) : 0), y, s.z);
       if (d < FAR - 0.8 && seen(C, R, d)) put(C, R, s.ch.charCodeAt(0), tone, clamp(0.45 + d * 0.16 + (s.v ? 0 : 0.25 * Math.sin(t * 1.5 + s.w)), 0.2, 1));
     }
+    const marks = (Object.hasOwn(CHARSETS, chars) ? CHARSETS[chars] ?? "" : chars).replace(/\s/g, "");
+    for (const [from2, a] of [[c, grow], [morph ? view.from : null, 1 - grow]]) from2?.sparks.forEach((s, i) => {
+      const [X2, Y2, Z, on] = s.at(t), [C, R, d] = spot(X2, Y2 - from2.mid, Z);
+      if (!seen(C, R, d)) return;
+      this.loose.push(R * cols + C);
+      put(C, R, (marks ? marks[i % marks.length] : s.ch).charCodeAt(0), one || !s.color ? tone : legible(paper ? s.color.map((v) => v * 0.72) : [...s.color]), on * a * clamp(0.8 + d * 0.25, 0.4, 1));
+    });
     if (c.labels.length && grow > 0.7) {
       const taken = new Uint8Array(cols * rows);
       for (const [C, R, d, l] of c.labels.map((l2) => [...spot(l2.x, l2.y, l2.z), l2]).sort((a, b) => a[3].soft === b[3].soft ? b[2] - a[2] : a[3].soft ? 1 : -1)) {

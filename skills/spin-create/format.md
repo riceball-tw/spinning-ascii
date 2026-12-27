@@ -37,6 +37,7 @@ Every part has a `shape`. Points in a `path`, `profile` or `points` are measured
 | `tube` | `path: [[x, y, z], ...]`, `size: radius`: cables, handles, legs, tails. Curved unless `smooth: false`; `closed: true` joins the ends |
 | `plate` | `points: [[x, y], ...]` an outline facing the viewer, `size: depth`: wings, fins, leaves, stars, ears. `smooth: true` curves it |
 | `label` | `text`: real letters floating at `at`, always facing the viewer. Rarely needed |
+| `sparks` | `size: [bottomRadius, topRadius, height]`: loose characters that stream up through a cone, for a beam, steam, a fountain or a flame. `count`: how many, 60 if left out, at most 400. `speed`: 1 if left out, below 0 they fall. `chars`: the characters to use, such as `"*+.'"`. A list of colours is mixed |
 
 Any part may also have:
 
@@ -60,6 +61,7 @@ A part with `parts` instead of `shape` is a group. It takes `at`, `turn`, `color
 - Parts must touch or overlap. Something laid on a surface (a window, an eye, a button) has to stick out of it by about 1/50 of the figure, or it will be hidden or flicker.
 - Round things look richer than flat ones, because the light changes across them.
 - A little light helps: a lit window, a lamp, a flame, a screen.
+- One stream of `sparks` brings a figure to life, when the thing has one: exhaust under a rocket, petals falling from a tree. Keep it clear of what must be recognised, because it is drawn over what is behind it, and keep it short: it counts towards the figure's size, so a long one makes the rest small.
 - Do not add a floor or stand unless the thing has one.
 
 ## Example

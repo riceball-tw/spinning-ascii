@@ -18,11 +18,13 @@ interface Place { o: V; t: V }
 interface Pose extends Place { k: number; stretch?: V; rough?: number; stripe?: { color: V; every: number; axis: number } }
 interface Tag { x: number; y: number; z: number; text: string; color?: V | null; soft?: boolean }
 interface Sprite { x: number; y: number; z: number; v: number; w: number; ch: string }
+// One character of a stream. at: its place at a time, and how bright it is there.
+interface Spark { ch: string; color: V | null; at(t: number): V }
 
 export interface Look { ground: string; ink: string; tone?: string | null; clear?: boolean; own?: boolean }
 export interface Cloud {
   n: number; pos: Float32Array; nrm: Float32Array; rgb: Uint8Array; glow: Float32Array; phase: Float32Array; rnd: Float32Array
-  rx: number; ry: number; /** The widest circle at each of some heights, [radius, y]. */ rim: [number, number][]; s: number; tilt: number; face: number; ground: string | null; labels: Tag[]; sprites: Sprite[]; inked: number[]
+  rx: number; ry: number; /** The widest circle at each of some heights, [radius, y]. */ rim: [number, number][]; s: number; tilt: number; face: number; ground: string | null; labels: Tag[]; sprites: Sprite[]; sparks: Spark[]; /** How far up its middle was before it was centred. */ mid: number; inked: number[]
   tumble?: number; beat?: number; photo?: boolean; rescue?: boolean
   inkedAs?: string; top?: number; from?: Recipe; grain?: number
 }
@@ -73,7 +75,7 @@ const FINE = .0135
 let grain = FINE
 
 class Builder {
-  d: number[] = []; s = grain; rand: () => number; labels: Tag[] = []; sprites: Sprite[] = []; inked: number[] = []; pose: Pose | null = null; cap = Infinity
+  d: number[] = []; s = grain; rand: () => number; labels: Tag[] = []; sprites: Sprite[] = []; sparks: Spark[] = []; /** Circles, as [radius, y], that must fit in as well. */ room: [number, number][] = []; inked: number[] = []; pose: Pose | null = null; cap = Infinity
   constructor(seed = 7) { this.rand = rng(seed) }
 
   // glow 0 is lit by the lamp; above 0 the point is a lamp itself, twinkling from `phase`.
@@ -179,11 +181,12 @@ class Builder {
     const { d } = this, n = d.length / 11
     let lo = 1e9, hi = -1e9, rx = 0
     for (let i = 0; i < d.length; i += 11) { lo = Math.min(lo, d[i + 1]); hi = Math.max(hi, d[i + 1]); rx = Math.max(rx, Math.hypot(d[i], d[i + 2])) }
+    for (const [r, y] of this.room) { lo = Math.min(lo, y); hi = Math.max(hi, y); rx = Math.max(rx, r) }
     const cy = (lo + hi) / 2, rim = Array.from({ length: 25 }, (): [number, number] => [-1, 0])
     for (let i = 0; i < d.length; i += 11) { const y = d[i + 1], far = Math.hypot(d[i], d[i + 2]), band = rim[Math.round((y - lo) / (hi - lo || 1) * 24)]; band[0] = Math.max(band[0], far); if (Math.abs(y - cy) > Math.abs(band[1])) band[1] = y - cy }
     const c: Cloud = { n, pos: new Float32Array(n * 3), nrm: new Float32Array(n * 3), rgb: new Uint8Array(n * 3), glow: new Float32Array(n), phase: new Float32Array(n), rnd: new Float32Array(n),
-      rx, ry: (hi - lo) / 2, rim: rim.filter(b => b[0] >= 0), s: this.s, tilt: .16, face: 0, ground: null,
-      labels: this.labels.map(l => ({ ...l, y: l.y - cy })), sprites: this.sprites, inked: this.inked, ...o }
+      rx, ry: (hi - lo) / 2, rim: [...rim.filter(b => b[0] >= 0), ...this.room.map(([r, y]): [number, number] => [r, y - cy])], s: this.s, tilt: .16, face: 0, ground: null,
+      labels: this.labels.map(l => ({ ...l, y: l.y - cy })), sprites: this.sprites, sparks: this.sparks, mid: cy, inked: this.inked, ...o }
     for (let i = 0; i < n; i++) {
       const k = i * 11, j = i * 3
       c.pos[j] = d[k]; c.pos[j + 1] = d[k + 1] - cy; c.pos[j + 2] = d[k + 2]
@@ -308,6 +311,7 @@ const PARTS: { [K in Shape['shape']]: Kind<Extract<Shape, { shape: K }>> } = {
   plate: { needs: { points: [list(2, 3), 'at least three [x, y] points'], size: [above(isNum), 'a depth'] }, reach: p => [...span(p.points).slice(0, 2), [-p.size / 2, p.size / 2]],
     draw: (b, p, c, glow, phase) => b.plate(p.points, p.size, p.smooth, c, { glow, phase }) },
   label: { needs: { text: [v => typeof v === 'string' && v.length > 0, 'some text'] }, reach: () => ends([0, 0, 0]) },
+  sparks: { needs: { size: [v => isVec(3)(v) && v[0] >= 0 && v[1] >= 0 && v[2] > 0, '[bottom radius, top radius, height]'] }, reach: p => PARTS.cone.reach({ ...p, shape: 'cone' }) },
 }
 const kindOf = (p: Shape) => PARTS[p.shape] as Kind<Shape>
 const AXES = ['x', 'y', 'z']
@@ -316,20 +320,23 @@ const AXES = ['x', 'y', 'z']
 function check(figure: unknown): string[] {
   const scene = figure as any // anything at all may arrive here, so every step is tested
   const bad: string[] = [], say = (w: string, t: string): any => bad.length < 12 && bad.push(`${w}: ${t}`), copies = (p: any): number => [p.repeat || []].flat().reduce((n: number, r: any) => n * (r?.mirror ? 2 : r?.around || r?.count || 1), 1)
+  let solid = false
   const look = (parts: any, where: string, many: number): any => { if (!Array.isArray(parts) || !parts.length) return say(where, 'must be a list with at least one part')
     let total = 0
     parts.forEach((p: any, i: number) => { const w = `${where}[${i}]`, n = many * copies(p || {})
       if (!p || typeof p !== 'object') return say(w, 'must be an object')
       if (p.parts) total += look(p.parts, `${w}.parts`, n) || 0
-      else { total += n; const kind = Object.hasOwn(PARTS, p.shape) && PARTS[p.shape as Shape['shape']]
+      else { solid ||= p.shape !== 'sparks'; total += p.shape === 'sparks' ? n * (p.count ?? 60) : n; const kind = Object.hasOwn(PARTS, p.shape) && PARTS[p.shape as Shape['shape']]
         if (!kind) return say(w, `unknown shape "${p.shape}". Use ${Object.keys(PARTS).join(', ')}, or "parts" for a group`)
         for (const [key, [ok, want]] of Object.entries(kind.needs)) if (!ok(p[key])) say(w, `${p.shape} needs "${key}": ${want}`) }
       for (const [key, ok, want] of [['at', isVec(3), '[x, y, z]'], ['turn', isVec(3), '[x, y, z] in degrees'], ['stretch', above(isVec(3)), '[x, y, z], all above 0'], ['glow', isNum, 'a number'], ['rough', isNum, 'a number'], ['round', isNum, 'a number'],
+        ['count', v => Number.isInteger(v) && v > 0 && v <= 400, 'a whole number from 1 to 400'], ['speed', isNum, 'a number'], ['chars', v => typeof v === 'string' && v.trim().length > 0, 'the characters to use'],
         ['color', v => v === 'ink' || isColor(v) || Array.isArray(v) && v.length && v.every(c => c === 'ink' || isColor(c)), 'a "#rrggbb" colour, "ink", or a list of them'], ['stripe', v => isColor(v?.color) && v.every > 0, '{ color, every, axis }']] as [string, Test, string][]) if (p[key] !== undefined && !ok(p[key])) say(w, `"${key}" must be ${want}`)
       for (const r of [p.repeat || []].flat()) if (!(AXES.includes(r?.mirror) || Number.isInteger(r?.around) && r.around > 0 || Number.isInteger(r?.count) && r.count > 0 && (r.step === undefined || isVec(3)(r.step)))) say(w, '"repeat" must be { count, step }, { around } or { mirror: "x" }') })
     return total }
   if (!scene || typeof scene !== 'object') return ['The figure must be a JSON object with "parts".']
   if (look(scene.parts, 'parts', 1) > 4000) say('parts', 'more than 4000 copies in all; repeat fewer')
+  if (!solid && !bad.length) say('parts', 'sparks need something solid to come from')
   if (scene.ground !== undefined && !Object.hasOwn(GROUNDS, scene.ground)) say('ground', `must be one of ${Object.keys(GROUNDS).join(', ')}`)
   return bad
 }
@@ -347,8 +354,8 @@ function buildScene(data: Figure | FigureData): Cloud {
     }
     return out }
   type Given = { color?: string | string[] }
-  const walk = (parts: Part[], pose: Place, visit: (p: Shape & { color?: string }, at: Place) => void, given: Given = {}) => { for (const p of parts) poses(p).forEach((q, i) => { const at = join(pose, q), color = p.color ?? given.color, own: Given = { color: Array.isArray(color) && p.color ? color[i % color.length] : color }
-    'parts' in p ? walk(p.parts, at, visit, own) : visit({ ...p, color: Array.isArray(own.color) ? own.color[i % own.color.length] : own.color } as Shape & { color?: string }, at) }) }
+  const walk = (parts: Part[], pose: Place, visit: (p: Shape & { color?: string }, at: Place, colors: string[]) => void, given: Given = {}) => { for (const p of parts) poses(p).forEach((q, i) => { const at = join(pose, q), color = p.color ?? given.color, own: Given = { color: Array.isArray(color) && p.color ? color[i % color.length] : color }
+    'parts' in p ? walk(p.parts, at, visit, own) : visit({ ...p, color: Array.isArray(own.color) ? own.color[i % own.color.length] : own.color } as Shape & { color?: string }, at, [color ?? []].flat()) }) }
 
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
   walk(sc.parts, rest, (p, { o, t }) => { const e = kindOf(p).reach(p), S = ('stretch' in p && p.stretch) || [1, 1, 1]
@@ -358,9 +365,17 @@ function buildScene(data: Figure | FigureData): Cloud {
   for (let s = grain; ; s *= 1.35) {
     const b = new Builder(11); b.cap = 11 * 230000
     try {
-      walk(sc.parts, rest, (p, { o, t }) => {
+      walk(sc.parts, rest, (p, { o, t }, colors) => {
         const T = t.map((v, i) => v - mid[i]), c = !p.color || p.color === 'ink' ? INK : hex(p.color)
         if (p.shape === 'label') { b.labels.push({ x: T[0] * k, y: T[1] * k, z: T[2] * k, text: p.text, color: p.color && p.color !== 'ink' ? c : null }); return }
+        if (p.shape === 'sparks') { const [foot, head, h] = p.size, R = b.rand, marks = [...(p.chars ?? "*+:.'")].filter(m => m.trim()), any = <X>(l: X[]) => l[R() * l.length | 0]
+          const put = (v: V) => go(o, v).map((n, i) => (n + T[i]) * k)
+          for (let i = 0; i < 16; i++) { const r = i % 2 ? head : foot, a = i / 16 * TAU, [x, y, z] = put([r * Math.cos(a), (i % 2 - .5) * h, r * Math.sin(a)]); b.room.push([Math.hypot(x, z), y]) }
+          for (let i = p.count ?? 60; i--;) { const a = R() * TAU, far = Math.sqrt(R()), from = R(), pace = (p.speed ?? 1) / 3 * (.7 + R() * .6), tint = colors.length ? any(colors) : 'ink'
+            // it winds a little on its way, and fades in and out at the ends
+            b.sparks.push({ ch: any(marks), color: tint === 'ink' ? null : hex(tint), at(t) { const y = ((from + pace * t) % 1 + 1) % 1, r = mix(foot, head, y) * far, q = a + y * 2
+              return [...put([r * Math.cos(q), (y - .5) * h, r * Math.sin(q)]), Math.min(1, 5 * y, 5 - 5 * y)] } }) }
+          return }
         b.pose = { o, t: T, k, stretch: p.stretch, rough: p.rough, stripe: p.stripe && { color: hex(p.stripe.color), every: p.stripe.every, axis: Math.max(0, AXES.indexOf(p.stripe.axis || 'y')) } }
         b.s = s / k / Math.max(...(p.stretch || [1])); kindOf(p).draw!(b, p, c, p.glow || 0, p.blink ? b.rand() * TAU : -1)
       })
@@ -578,6 +593,7 @@ const SX = 4, SY = 8, FAR = 4.8 // dots per cell across and down; camera distanc
 class Stage {
   cols!: number; rows!: number; W!: number; H!: number
   depth!: Float32Array; id!: Int32Array; lum!: Float32Array; code!: Uint16Array; rgb!: Uint8Array
+  /** The cells that hold a spark. */ loose: number[] = []
   constructor(cols: number, rows: number) { this.resize(cols, rows) }
   resize(cols: number, rows: number) {
     this.cols = cols; this.rows = rows; this.W = cols * SX; this.H = rows * SY
@@ -595,7 +611,7 @@ class Stage {
       c.top = .2; for (let i = 0; i < c.rgb.length; i += 3) c.top = Math.max(c.top, luma(c.rgb[i], c.rgb[i + 1], c.rgb[i + 2])) }
     // In one colour, brightness tells the parts apart; the brightest one gets the colour in full.
     const top0 = paper ? 1 : c.top!
-    depth.fill(-1e9); id.fill(-1); code.fill(32)
+    depth.fill(-1e9); id.fill(-1); code.fill(32); this.loose = []
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), fw = W - (left + right) * SX, fh = H - (top + bottom) * SY
     // What is near looks larger, so a wide foot can reach further down than it is tall.
     let reach = 0; for (const [r, y] of c.rim) for (const z of [r, -r]) reach = Math.max(reach, Math.abs(y * cp - z * sp) * FAR / (FAR - y * sp - z * cp))
@@ -628,6 +644,8 @@ class Stage {
       for (let b = 0; b < size; b++) for (let a = 0, o = (y0 + b) * W + x0; a < size; a++, o++) if (w > depth[o]) { depth[o] = w; id[o] = i; lum[o] = l }
     }
 
+    // A colour as bright as the ground cannot be read, so move it off.
+    const legible = (A: V): V => { const d = lightOf(A) - bright, short = .17 - Math.abs(d); if (short > 0) for (let k = 0, to = d > (paper ? .05 : -.05) ? 255 : 0; k < 3; k++) A[k] = mix(A[k], to, short * 1.9); return A }
     const pick = matcher(chars), cr = c.rgb, V = new Float32Array(8)
     for (let R = 0, q = 0; R < rows; R++) for (let C = 0; C < cols; C++, q++) {
       let hits = 0, sum = 0, L = 0, r = 0, g = 0, b = 0, most = 0
@@ -643,8 +661,7 @@ class Stage {
       let key = 0; for (let k = 0; k < 8; k++) key = key * LV + Math.round(clamp(Math.pow(V[k] / most, 1.35) * most, 0, 1) * (LV - 1))
       code[q] = pick(key); L = Math.min(1, L / sum)
       const A = one ? tone : [r / sum, g / sum, b / sum], o = q * 3
-      if ((c.rescue || view.rescue) && !one) { // a colour as bright as the ground cannot be read, so move it off
-        const d = lightOf(A) - bright, short = .17 - Math.abs(d); if (short > 0) for (let k = 0, to = d > (paper ? .05 : -.05) ? 255 : 0; k < 3; k++) A[k] = mix(A[k], to, short * 1.9) }
+      if ((c.rescue || view.rescue) && !one) legible(A)
       for (let k = 0; k < 3; k++) rgb[o + k] = paper ? one ? mix(A[k], ground[k], L * .45) : A[k] * mix(.42, .92, L) : mix(ground[k], mix(A[k], 255, Math.max(0, L - .85) * 1.6), Math.min(1, .42 + .62 * L))
     }
 
@@ -654,6 +671,12 @@ class Stage {
     const seen = (C: number, R: number, d: number) => C >= 0 && R >= 0 && C < cols && R < rows && depth[(R * SY + 4) * W + C * SX + 2] < d + .02
     for (const s of c.sprites) { const y = ((s.y - s.v * t) % 3.2 + 3.2) % 3.2 - 1.6, [C, R, d] = spot(s.x + (s.v ? .06 * Math.sin(t + s.w) : 0), y, s.z)
       if (d < FAR - .8 && seen(C, R, d)) put(C, R, s.ch.charCodeAt(0), tone, clamp(.45 + d * .16 + (s.v ? 0 : .25 * Math.sin(t * 1.5 + s.w)), .2, 1)) }
+
+    // Sparks: a stream of characters, in their own colours. Those of the last figure go out while the next one comes together.
+    const marks = (Object.hasOwn(CHARSETS, chars) ? CHARSETS[chars] ?? '' : chars).replace(/\s/g, '')
+    for (const [from, a] of [[c, grow], [morph ? view.from! : null, 1 - grow]] as [Cloud | null, number][]) from?.sparks.forEach((s, i) => {
+      const [X, Y, Z, on] = s.at(t), [C, R, d] = spot(X, Y - from.mid, Z); if (!seen(C, R, d)) return
+      this.loose.push(R * cols + C); put(C, R, (marks ? marks[i % marks.length] : s.ch).charCodeAt(0), one || !s.color ? tone : legible(paper ? s.color.map(v => v * .72) : [...s.color]), on * a * clamp(.8 + d * .25, .4, 1)) })
 
     // Labels are real text, nearest first; one that would overlap another waits its turn.
     if (c.labels.length && grow > .7) {

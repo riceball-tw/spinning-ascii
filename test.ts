@@ -70,6 +70,18 @@ test('scenes keep their size, place and copies whatever units they use', () => {
   assert.ok(build({ k: 'scene', parts: [{ shape: 'box', size: [1, 1, 1], repeat: [{ count: 15, step: [1.1, 0, 0] }, { count: 15, step: [0, 1.1, 0] }, { count: 15, step: [0, 0, 1.1] }] }] }).n < 240000)
 })
 
+test('sparks stream up, fall when told to, keep to their cone and wear their colours', () => {
+  const scene = (more: object) => build({ k: 'scene', parts: [{ shape: 'box', size: [1, .2, 1] }, { shape: 'sparks', at: [0, 1.1, 0], size: [.2, .5, 2], count: 40, color: ['#ff0000', '#0000ff'], ...more }] } as Recipe)
+  for (const [speed, way] of [[1, 1], [-2, -1], [undefined, 1]] as const) { const c = scene({ speed }); assert.equal(c.sparks.length, 40); let with_ = 0
+    for (const s of c.sparks) { const a = s.at(1), b = s.at(1.01); if (Math.sign(b[1] - a[1]) === way) with_++ } assert.ok(with_ >= 38, `${speed}: ${with_}`) } // one or two are starting again
+  const c = scene({ chars: 'x o' }); assert.deepEqual([...new Set(c.sparks.map(s => s.ch))].sort(), ['o', 'x']); assert.equal(new Set(c.sparks.map(s => String(s.color))).size, 2)
+  for (const s of c.sparks) for (const t of [0, 1.3, 2.9]) { const [x, y, z] = s.at(t); assert.ok(Math.abs(y - c.mid) <= c.ry + 1e-9 && Math.hypot(x, z) <= c.rx + 1e-9, 'the whole stream is in the picture') }
+  const drawn = (chars: string) => { const s = new Stage(80, 40).render(scene({ count: 300 }), { ...GROUNDS.coal, yaw: 0, t: 1, chars, zoom: .3 }); return new Set(s.text().replace(/\s/g, '')) }
+  assert.ok(drawn('all').has('*')); assert.deepEqual([...drawn('binary')].sort(), ['0', '1'])
+  const why = (more: object) => check({ parts: [{ shape: 'sparks', size: [1, 1, 1], ...more }] })[0]
+  assert.match(why({ count: 1.5 }), /"count" must be/); assert.match(why({ chars: ' ' }), /"chars" must be/); assert.match(why({ size: [1, 1] }), /sparks needs "size"/); assert.match(why({ count: 400, repeat: { around: 20 } }), /4000/); assert.match(why({}), /something solid/)
+})
+
 test('no figure is cut off at the top or the foot, whatever its width and tilt', () => {
   const all = readdirSync(at('figures')).map(f => parse(read(`figures/${f}`)) as Recipe).concat(Object.keys(FIGURES).map(name => ({ k: 'figure', name })), [{ k: 'scene', tilt: 40, parts: [{ shape: 'cylinder', size: [2, .3] }, { shape: 'ball', size: .4, at: [0, .8, 0] }] }])
   for (const r of all) for (const yaw of [0, .8, 1.6, 2.4, 3.2]) { const c = build(r), s = new Stage(70, 28).render({ ...c, sprites: [], labels: [] }, { ...GROUNDS.coal, yaw }), edge = (from: number) => s.id.subarray(from * s.W, (from + 3) * s.W).filter(i => i >= 0).length // the last dots are never drawn on, so look at three rows

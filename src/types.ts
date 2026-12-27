@@ -35,7 +35,9 @@ export interface Lathe extends Solid { shape: 'lathe'; /** [radius, y] points, s
 export interface Tube extends Solid { shape: 'tube'; path: Vec3[]; /** The radius. */ size: number; smooth?: boolean; closed?: boolean }
 export interface Plate extends Solid { shape: 'plate'; /** An outline of [x, y] points. */ points: Vec2[]; /** The depth. */ size: number; smooth?: boolean }
 export interface Label extends Placed { shape: 'label'; text: string }
-export type Shape = Box | Ball | Cylinder | Cone | Ring | Lathe | Tube | Plate | Label
+/** Single characters that stream through a cone: a beam, steam, falling petals. */
+export interface Sparks extends Placed { shape: 'sparks'; /** The cone: [bottom radius, top radius, height] */ size: Vec3; /** How many, 60 if left out. */ count?: number; /** 1 crosses the cone in about three seconds. Below 0 they fall. */ speed?: number; /** The characters to use. */ chars?: string }
+export type Shape = Box | Ball | Cylinder | Cone | Ring | Lathe | Tube | Plate | Label | Sparks
 export interface Group extends Placed { parts: Part[] }
 export type Part = Shape | Group
 

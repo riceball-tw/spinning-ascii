@@ -27,7 +27,9 @@ function sheet(recipe, cloud, look) {
   const views = [['front', 0, cloud.tilt, 110], ['turned', .65, cloud.tilt, 110], ['side', Math.PI / 2, cloud.tilt, 110], ['back', Math.PI - .5, cloud.tilt, 110], ['above', .5, .85, 110], ['small, as a thumbnail', .45, cloud.tilt, 30]]
   views.forEach(([, yaw, pitch, cols], n) => { const s = new Stage(cols, cols / 2), k = T / s.W, ox = 10 + n % 3 * (T + 10), oy = 10 + (n / 3 | 0) * (T + 10); s.render(cloud, { ...look, yaw, pitch, t: .4 })
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const q = (y / k | 0) * s.W + (x / k | 0), i = s.id[q]; if (i < 0) continue
-      const own = [0, 1, 2].map(j => cloud.rgb[i * 3 + j]), l = Math.min(1, s.lum[q] * (tint ? .4 + .7 * light(own) / 255 / (paper ? 1 : cloud.top) : 1)), paint = tint ? rgb(tint) : own, c = [0, 1, 2].map(j => { const v = paint[j]; return paper ? v * (.42 + .5 * l) : G[j] + (v - G[j]) * Math.min(1, .42 + .62 * l) }); px.set(c, (oy + y) * row + 1 + (ox + x) * 3) } })
+      const own = [0, 1, 2].map(j => cloud.rgb[i * 3 + j]), l = Math.min(1, s.lum[q] * (tint ? .4 + .7 * light(own) / 255 / (paper ? 1 : cloud.top) : 1)), paint = tint ? rgb(tint) : own, c = [0, 1, 2].map(j => { const v = paint[j]; return paper ? v * (.42 + .5 * l) : G[j] + (v - G[j]) * Math.min(1, .42 + .62 * l) }); px.set(c, (oy + y) * row + 1 + (ox + x) * 3) }
+    // sparks have no solid, so each is a dot in its cell
+    const w = T / cols; for (const q of s.loose) for (let y = 0, X = (q % cols + .5) * w | 0, Y = ((q / cols | 0) + .5) * w * 2 | 0; y < 3; y++) px.set([...s.rgb.subarray(q * 3, q * 3 + 3), ...s.rgb.subarray(q * 3, q * 3 + 3)], (oy + Math.min(T - 1, Y + y)) * row + 1 + (ox + Math.min(T - 2, X)) * 3) })
   return [png(W, H, px), views.map(v => v[0]).join(' | ')]
 }
 
