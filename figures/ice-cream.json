@@ -1,0 +1,18 @@
+{ "name": "ice cream", "ground": "cobalt", "tilt": 12, "front": true, "air": "none", "parts": [
+  { "turn": [0, 0, -9], "parts": [
+    { "shape": "cone", "at": [0, 0.15, 0], "size": [0.1, 0.68, 1.3], "color": "#ffd18a" },
+    { "shape": "tube", "path": [[0.68, 0.76, 0], [0.42, 0.4, 0.36], [0.07, -0.02, 0.41], [-0.11, -0.42, 0.1]], "size": 0.036, "color": "#c97a35", "repeat": [{ "around": 7 }, { "mirror": "x" }] },
+    { "shape": "ring", "at": [0, 0.78, 0], "size": [0.68, 0.08], "color": "#c97a35" },
+    { "shape": "ball", "at": [0, 1.14, 0], "size": [0.8, 0.6, 0.8], "color": "#ff8fb0", "rough": 0.25 },
+    { "shape": "ball", "at": [0, 0.88, 0.68], "size": 0.2, "color": "#ff8fb0", "rough": 0.25, "repeat": { "around": 9 } },
+    { "shape": "ball", "at": [0, 1.92, 0], "size": [0.65, 0.55, 0.65], "color": "#fff3d6", "rough": 0.25 },
+    { "shape": "ball", "at": [0, 1.67, 0.55], "size": 0.18, "color": "#fff3d6", "rough": 0.25, "repeat": { "around": 8 } },
+    { "shape": "ball", "at": [0, 2.17, 0], "size": [0.585, 0.36, 0.585], "color": "#8a4a28" },
+    { "repeat": { "around": 4 }, "color": "#8a4a28", "parts": [
+      { "shape": "ball", "at": [0, 1.98, 0.57], "size": [0.12, 0.26, 0.11] },
+      { "shape": "ball", "at": [0.4, 2.06, 0.4], "size": [0.12, 0.17, 0.12] }
+    ] },
+    { "shape": "ball", "at": [0, 2.68, 0], "size": 0.25, "color": "#ff4040" },
+    { "shape": "tube", "path": [[0, 2.88, 0], [0.07, 3.04, 0], [0.26, 3.14, 0]], "size": 0.04, "color": "#a6f05a" }
+  ] }
+] }

@@ -1,0 +1,23 @@
+{ "name": "mushroom", "ground": "spruce", "tilt": 12, "front": false, "air": "none", "parts": [
+  { "shape": "lathe", "profile": [[0, 0], [0.42, 0.04], [0.48, 0.26], [0.36, 0.7], [0.32, 1.3], [0, 1.4]], "smooth": true, "color": "#fff1d6" },
+  { "shape": "lathe", "profile": [[0.28, 1.16], [0.36, 1.12], [0.56, 0.9], [0.53, 0.85], [0.3, 0.98]], "smooth": true, "color": "#e9c88e" },
+  { "shape": "ring", "at": [0, 1.23, 0], "size": [0.98, 0.07], "color": "#ffd9a8" },
+  { "shape": "lathe", "profile": [[0, 1.32], [0.6, 1.22], [1.0, 1.18], [1.1, 1.28], [0.98, 1.64], [0.66, 1.98], [0.3, 2.14], [0, 2.18]], "smooth": true, "color": "#ee4032" },
+  { "shape": "ball", "at": [0.06, 2.15, 0.05], "size": [0.26, 0.09, 0.24], "color": "#fff1d6" },
+  { "shape": "ball", "at": [0, 1.92, 0.73], "turn": [42, 0, 0], "size": [0.21, 0.08, 0.19], "color": "#fff1d6", "repeat": { "around": 5 } },
+  { "shape": "ball", "at": [0.6, 1.55, 0.83], "turn": [70, 36, 0], "size": [0.15, 0.07, 0.15], "color": "#fff1d6", "repeat": { "around": 5 } },
+
+  { "at": [0.66, 0.06, 0.4], "turn": [0, 0, -14], "parts": [
+    { "shape": "cone", "at": [0, 0.24, 0], "size": [0.14, 0.1, 0.5], "color": "#fff1d6" },
+    { "shape": "lathe", "profile": [[0, 0.44], [0.3, 0.42], [0.33, 0.5], [0.2, 0.7], [0, 0.76]], "smooth": true, "color": "#ffb12e" },
+    { "shape": "ball", "at": [0, 0.68, 0.17], "turn": [40, 0, 0], "size": [0.08, 0.04, 0.08], "color": "#fff1d6", "repeat": { "around": 3 } }
+  ] },
+  { "at": [-0.58, 0.06, -0.4], "turn": [10, 0, 16], "parts": [
+    { "shape": "cone", "at": [0, 0.18, 0], "size": [0.13, 0.09, 0.4], "color": "#fff1d6" },
+    { "shape": "lathe", "profile": [[0, 0.34], [0.25, 0.32], [0.28, 0.4], [0.17, 0.57], [0, 0.62]], "smooth": true, "color": "#ffb12e" }
+  ] },
+
+  { "shape": "ball", "at": [0, 0, 0.5], "size": [0.54, 0.18, 0.44], "color": ["#5f9e3f", "#86c455"], "rough": 0.7, "repeat": { "around": 6 } },
+  { "shape": "cone", "at": [-0.66, 0.26, 0.5], "turn": [0, 0, 14], "size": [0.09, 0, 0.56], "color": "#c4ee7e", "repeat": { "around": 2 } },
+  { "shape": "cone", "at": [-0.5, 0.22, 0.6], "turn": [10, 0, -12], "size": [0.08, 0, 0.44], "color": "#c4ee7e", "repeat": { "around": 2 } }
+] }

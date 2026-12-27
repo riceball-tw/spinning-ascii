@@ -1,0 +1,11 @@
+{ "name": "gift", "ground": "rose", "tilt": 20, "front": false, "air": "none", "parts": [
+  { "shape": "box", "at": [0, 0.52, 0], "size": [1.5, 1.04, 1.5], "round": 0.04, "color": "#62d3c2" },
+  { "shape": "box", "at": [0, 1.14, 0], "size": [1.7, 0.34, 1.7], "round": 0.05, "color": "#86e6d6" },
+  { "shape": "cylinder", "at": [0.48, 0.5, 0.75], "turn": [90, 0, 0], "size": [0.1, 0.05], "color": "#fff3d8", "repeat": [{ "count": 2, "step": [0, 0.48, 0] }, { "mirror": "x" }, { "around": 4 }] },
+  { "shape": "box", "at": [0, 0.5, 0], "size": [0.34, 1.02, 1.58], "color": "#cf1f38" },
+  { "shape": "box", "at": [0, 0.5, 0], "size": [1.58, 1.02, 0.34], "color": "#cf1f38" },
+  { "shape": "box", "at": [0, 1.14, 0], "size": [0.38, 0.42, 1.78], "color": "#dc2c44" },
+  { "shape": "box", "at": [0, 1.14, 0], "size": [1.78, 0.42, 0.38], "color": "#dc2c44" },
+  { "shape": "tube", "path": [[0.05, 0, 0], [0.34, 0.4, 0], [0.72, 0.5, 0], [0.84, 0.22, 0], [0.45, 0.04, 0]], "closed": true, "at": [0, 1.46, 0], "turn": [0, 45, 0], "size": 0.09, "stretch": [1, 1, 2.8], "color": "#cf1f38", "repeat": { "around": 4 } },
+  { "shape": "ball", "at": [0, 1.62, 0], "size": [0.26, 0.24, 0.26], "color": "#ff6f7a" }
+] }

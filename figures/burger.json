@@ -1,0 +1,15 @@
+{ "name": "burger", "ground": "paper", "tilt": 16, "front": false, "air": "none", "parts": [
+  { "shape": "lathe", "profile": [[0, 0], [0.84, 0], [1, 0.12], [1, 0.28], [0.9, 0.36], [0, 0.36]], "smooth": true, "color": "#f0a04a" },
+  { "shape": "cylinder", "at": [0, 0.4, 0], "size": [0.98, 0.12], "color": "#5fae35" },
+  { "shape": "ball", "at": [0, 0.4, 0.98], "turn": [18, 0, 0], "size": [0.27, 0.09, 0.24], "color": ["#a5e35a", "#5fae35"], "repeat": { "around": 14 } },
+  { "shape": "lathe", "profile": [[0, 0.44], [0.96, 0.44], [1.03, 0.54], [1.03, 0.72], [0.96, 0.82], [0, 0.82]], "smooth": true, "color": "#6b3417", "rough": 0.6 },
+  { "shape": "cylinder", "at": [0, 0.85, 0], "size": [1.1, 0.09], "color": "#ffcf2e" },
+  { "shape": "plate", "at": [0, 0.86, 1.05], "turn": [-3, 0, 0], "points": [[-0.34, 0.03], [0.34, 0.03], [0, -0.32]], "size": 0.09, "color": "#ffcf2e", "repeat": { "around": 5 } },
+  { "shape": "cylinder", "at": [0, 0.98, 0], "size": [1.03, 0.17], "color": "#e8382c" },
+  { "shape": "lathe", "profile": [[0, 1.06], [0.96, 1.06], [1.08, 1.18], [1.02, 1.44], [0.78, 1.72], [0.42, 1.88], [0, 1.92]], "smooth": true, "color": "#f2a850" },
+  { "shape": "ball", "at": [0.2, 1.55, 0.95], "turn": [64, 12, 0], "size": [0.06, 0.05, 0.1], "color": "#fff3d0", "repeat": { "around": 9 } },
+  { "shape": "ball", "at": [0, 1.77, 0.7], "turn": [40, 0, 0], "size": [0.06, 0.05, 0.1], "color": "#fff3d0", "repeat": { "around": 8 } },
+  { "shape": "ball", "at": [0.12, 1.91, 0.34], "turn": [14, 60, 0], "size": [0.06, 0.05, 0.1], "color": "#fff3d0", "repeat": { "around": 5 } },
+  { "shape": "tube", "path": [[0, 1.8, 0], [0, 2.55, 0]], "size": 0.04, "color": "#c98a4a" },
+  { "shape": "plate", "at": [0, 2.34, 0], "points": [[0, 0.2], [0.56, 0], [0, -0.2]], "size": 0.07, "color": "#e8382c" }
+] }

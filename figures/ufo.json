@@ -1,0 +1,23 @@
+{ "name": "ufo", "ground": "coal", "tilt": 12, "front": true, "air": "stars", "parts": [
+  { "shape": "lathe", "profile": [[0, 0], [1.36, 0], [1.02, 0.13], [0.76, 0.27], [0.64, 0.44], [0, 0.44]], "color": "#dfe6ea" },
+  { "shape": "lathe", "profile": [[0, 0.01], [1.36, 0.01], [1.12, -0.16], [0.74, -0.31], [0.45, -0.36], [0, -0.36]], "color": "#8e9ba6" },
+  { "shape": "ring", "at": [0, 0, 0], "size": [1.35, 0.075], "color": "#ff6a3d" },
+  { "shape": "ball", "at": [0, 0.23, 1.0], "size": 0.1, "color": ["#ffd83d", "#ff5a4a"], "glow": 1.1, "blink": true, "repeat": { "around": 10 } },
+  { "shape": "ring", "at": [0, 0.45, 0], "size": [0.6, 0.07], "color": "#ff6a3d" },
+  { "shape": "ball", "at": [0, 0.47, 0], "size": [0.58, 0.58, 0.58], "color": "#7fdcf2" },
+  { "shape": "ball", "at": [0, 0.7, 0.2], "size": [0.31, 0.27, 0.36], "color": "#a6f05a" },
+  { "shape": "ball", "at": [0.13, 0.72, 0.5], "turn": [0, 0, 25], "size": [0.08, 0.125, 0.06], "color": "#14181c", "repeat": { "mirror": "x" } },
+  { "shape": "cylinder", "at": [0, 1.09, 0], "size": [0.04, 0.16], "color": "#dfe6ea" },
+  { "shape": "ball", "at": [0, 1.2, 0], "size": 0.1, "color": "#ff5a4a", "glow": 1.1, "blink": true },
+  { "shape": "cylinder", "at": [0, -0.4, 0], "size": [0.4, 0.12], "color": "#ffd83d", "glow": 0.9 },
+  { "shape": "ring", "at": [0, -0.58, 0], "size": [0.42, 0.035], "color": "#c9f77a", "glow": 0.9 },
+  { "shape": "ring", "at": [0, -0.76, 0], "size": [0.54, 0.035], "color": "#c9f77a", "glow": 0.8 },
+  { "shape": "ring", "at": [0, -1.42, 0], "size": [0.84, 0.04], "color": "#c9f77a", "glow": 0.6 },
+  { "at": [0.04, -1.14, 0], "turn": [0, -25, -12], "parts": [
+    { "shape": "ball", "size": [0.34, 0.2, 0.2], "color": "#fff6e3" },
+    { "shape": "ball", "at": [-0.37, 0.13, 0], "size": [0.14, 0.15, 0.13], "color": "#fff6e3" },
+    { "shape": "ball", "at": [-0.48, 0.08, 0], "size": [0.09, 0.09, 0.11], "color": "#ff9db0" },
+    { "shape": "ball", "at": [0.08, 0.08, 0], "size": [0.15, 0.14, 0.21], "color": "#5a3d30" },
+    { "shape": "cylinder", "at": [0.2, -0.24, 0.1], "size": [0.05, 0.22], "color": "#fff6e3", "repeat": [{ "mirror": "x" }, { "mirror": "z" }] }
+  ] }
+] }

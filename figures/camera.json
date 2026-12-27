@@ -1,0 +1,29 @@
+{ "name": "camera", "ground": "spruce", "tilt": 15, "front": true, "air": "none", "parts": [
+  { "shape": "box", "at": [0, 0.62, 0], "size": [2.4, 0.9, 0.62], "round": 0.12, "color": "#c06a38", "rough": 0.3 },
+  { "shape": "box", "at": [0, 1.2, 0], "size": [2.44, 0.36, 0.66], "round": 0.1, "color": "#e6eaee" },
+  { "shape": "box", "at": [0, 0.13, 0], "size": [2.44, 0.16, 0.66], "round": 0.05, "color": "#e6eaee" },
+  { "shape": "box", "at": [0, 1.4, 0.02], "size": [0.8, 0.36, 0.6], "round": 0.08, "color": "#c9d0d6" },
+  { "shape": "box", "at": [0, 1.42, 0.31], "size": [0.5, 0.2, 0.06], "round": 0.02, "color": "#1c2a36" },
+
+  { "at": [0, 0.68, 0.3], "turn": [90, 0, 0], "parts": [
+    { "shape": "cylinder", "at": [0, 0.08, 0], "size": [0.56, 0.2], "color": "#e6eaee" },
+    { "shape": "cylinder", "at": [0, 0.26, 0], "size": [0.5, 0.2], "color": "#2c3238" },
+    { "shape": "cylinder", "at": [0, 0.42, 0], "size": [0.46, 0.14], "color": "#ffc83d" },
+    { "shape": "ring", "at": [0, 0.52, 0], "size": [0.41, 0.08], "color": "#e6eaee" },
+    { "shape": "cylinder", "at": [0, 0.5, 0], "size": [0.38, 0.06], "color": "#1c2a36" },
+    { "shape": "ball", "at": [0, 0.5, 0], "size": [0.26, 0.12, 0.26], "color": "#5fb4e8" },
+    { "shape": "ball", "at": [-0.1, 0.6, -0.1], "size": [0.06, 0.025, 0.06], "color": "#ffffff", "glow": 1 }
+  ] },
+
+  { "shape": "cylinder", "at": [-0.85, 1.42, 0], "size": [0.17, 0.12], "color": "#c9d0d6" },
+  { "shape": "cylinder", "at": [-0.85, 1.5, 0], "size": [0.1, 0.1], "color": "#ff4a38" },
+  { "shape": "cylinder", "at": [0.82, 1.43, 0], "size": [0.24, 0.14], "color": "#2c3238" },
+  { "shape": "cylinder", "at": [0.82, 1.52, 0], "size": [0.17, 0.08], "color": "#e6eaee" },
+  { "shape": "ball", "at": [-0.9, 1.2, 0.33], "size": [0.1, 0.1, 0.05], "color": "#ffc23d", "glow": 1, "blink": true },
+  { "shape": "ring", "at": [1.26, 1.15, 0], "turn": [90, 0, 0], "size": [0.09, 0.035], "color": "#ffc83d", "repeat": { "mirror": "x" } },
+
+  { "shape": "box", "at": [0, 1.42, -0.29], "size": [0.4, 0.22, 0.1], "round": 0.04, "color": "#1c2a36" },
+  { "shape": "box", "at": [0, 0.62, -0.31], "size": [1.9, 0.76, 0.06], "round": 0.03, "color": "#8a4422" },
+  { "shape": "box", "at": [0.45, 0.62, -0.34], "size": [0.6, 0.4, 0.04], "round": 0.02, "color": "#fff1c8" },
+  { "shape": "cylinder", "at": [-0.86, 1.2, -0.3], "turn": [90, 0, 0], "size": [0.13, 0.12], "color": "#2c3238" }
+] }
