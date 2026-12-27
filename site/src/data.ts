@@ -13,6 +13,8 @@ export { names, CHARSETS, GROUNDS, PARTS, format, type Settings }
 export const ON_NPM = false
 
 export const REPO = 'https://github.com/riceball-tw/spinning-ascii'
+/** One file for a page that cannot hold it itself. */
+export const CDN = ON_NPM ? 'https://cdn.jsdelivr.net/npm/spinning-ascii@0.1' : 'https://riceball-tw.github.io/spinning-ascii/spinning-ascii.js'
 export const soon = ON_NPM ? '' : 'The npm package is not published yet.'
 
 const texts = (all: Record<string, unknown>) => Object.fromEntries(Object.entries(all).map(([file, text]) => [file.split('/').pop()!.replace('.json', '').replaceAll('-', ' '), (text as string).trim()]))

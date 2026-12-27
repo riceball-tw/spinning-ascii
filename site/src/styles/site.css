@@ -96,6 +96,7 @@ th, td { padding: 6px 3ch 6px 0; text-align: left; vertical-align: top; border-b
 th { border-color: var(--ink); font-weight: 700 }
 td:first-child { width: 24ch }
 td:first-child code { white-space: nowrap }
+td:last-child code { overflow-wrap: anywhere }
 
 /* an example that runs: the code on the left, what it does on the right */
 .live { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); margin-top: 26px; border: 2px solid var(--line) }

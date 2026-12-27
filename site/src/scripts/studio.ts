@@ -3,10 +3,11 @@ import { fromImage, names, toTag } from 'spinning-ascii'
 import type { Figure as Typed, FigureData, Input, Mask, Options } from 'spinning-ascii'
 import type { SpinningAsciiElement } from 'spinning-ascii/tag'
 import 'spinning-ascii/tag'
-import { FIGURES, GROUNDS, parse, type Look as Colours, type Running, type Settings } from '../../../src/engine.ts'
+import { GROUNDS, parse, type Look as Colours, type Running, type Settings } from '../../../src/engine.ts'
 import { $ } from './dom'
 import { fromLink, toLink } from './link'
 import { borrow, ground, look, wear } from './look'
+import { ownGround } from './own'
 
 type Figure = Typed | FigureData
 type Data = Figure | Mask
@@ -33,8 +34,7 @@ const parts = (f: Figure) => { const n = count(f.parts); return `Built from ${n}
 function show(next: string | Data, name: string, said: string) {
   what = next; title = name; stage.figure = next as Input; tell(said)
   stage.setAttribute('label', `${name}, spinning, drawn in characters`)
-  const p = typeof next === 'string' ? parse(next) : next, own = !p ? '' : 'parts' in p ? p.ground : 'k' in p && p.k === 'figure' ? FIGURES[p.name]().ground : 'k' in p && p.k === 'bars' ? 'cobalt' : ''
-  ground(own && own in GROUNDS ? own : 'coal'); void address()
+  ground(ownGround(next as Input)); void address()
 }
 // The address always says what is on show, so copying it from the browser is enough to share.
 // The link is made ahead of time, because Safari only lets a page copy in the same moment as the click.
@@ -157,11 +157,12 @@ function now(): Settings & { ground: string } {
   const { ground, tone } = running().look() as Colours, { chars, cell, speed, bounce } = look
   return { ground: Object.keys(GROUNDS).find(k => GROUNDS[k].ground === ground) ?? document.documentElement.dataset.theme ?? 'coal', chars: chars ?? 'all', cell: cell ?? 6, speed: speed ?? 1, bounce: +(bounce ?? 0), color: tone ?? '' }
 }
-const files = () => import('./keep')
+const files = () => import('./keep'), plain = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
+const FULL = 'This picture holds too much for a link. The GIF or the web page can carry it.', home = () => document.documentElement.dataset.home ?? location.href
 at('link').onclick = async () => {
-  if (!link) return tell('This picture holds too much for a link. The GIF or the web page can carry it.')
-  const url = new URL(link, document.documentElement.dataset.home ?? location.href).href
+  if (!link) return tell(FULL)
+  const url = new URL(link, home()).href
   if (phone) { try { await navigator.share({ title: `${title}, in spinning ASCII`, url }); return tell('Shared.') } catch (e) { if ((e as Error).name === 'AbortError') return } }
   copy(url, 'Link copied. Whoever opens it sees this, just like this, and can make it their own.')
 }
@@ -170,6 +171,10 @@ at('gif').onclick = async e => {
   b.disabled = true; tell('Drawing the GIF...')
   try { const { gif } = await files(), data = await gif(what as Input, now(), running().yaw, part => tell(`Drawing the GIF... ${Math.round(part * 100)}%`)); await save(`${slug(title)}.gif`, data, `It is ${(data.size / 1e6).toFixed(1)} MB, and it loops.`) }
   catch (err) { console.error(err); tell('The GIF could not be drawn.') } finally { b.disabled = false }
+}
+at('frame').onclick = () => {
+  if (!link) return tell(FULL)
+  copy(`<iframe src="${plain(new URL(`../embed/${link}`, home()).href)}" title="${plain(title)}, spinning" width="400" height="320" style="border: 0"></iframe>`, 'Copied an iframe, for a page that takes no scripts. Some places want only the address in it.')
 }
 at('text').onclick = () => copy(running().text(), 'Copied this frame as text.')
 at('page').onclick = async () => save(`${slug(title)}.html`, (await files()).page(slug(title), what as Input, now()), 'It needs nothing else to run.')

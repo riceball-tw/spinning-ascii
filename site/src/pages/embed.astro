@@ -1,0 +1,19 @@
+---
+// The page inside an <iframe>: a figure and nothing else. See scripts/embed.ts.
+import { url } from '../url'
+---
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href={url('/icon.svg')} />
+    <title>A spinning figure, drawn in characters</title>
+    <style is:inline>html, body { height: 100%; margin: 0 } spinning-ascii { display: block; height: 100%; aspect-ratio: auto }</style>
+  </head>
+  <body>
+    <spinning-ascii></spinning-ascii>
+    <script>import '../scripts/embed'</script>
+  </body>
+</html>

@@ -20,7 +20,8 @@ import Pick from '../components/Pick.astro'
 import Snippet from '../components/Snippet.astro'
 import Soon from '../components/Soon.astro'
 import { prose } from '../components/prose'
-import { engine, extra, inside, size, soon } from '../data'
+import { CDN, engine, extra, inside, size, soon } from '../data'
+import angular from '../examples/angular.ts?raw'
 import hero from '../examples/hero.tsx?raw'
 import lighthouse from '../examples/lighthouse.tsx?raw'
 import mug from '../examples/mug.tsx?raw'
@@ -135,11 +136,55 @@ React can also use the file from the skill or the studio. Load it with a script 
 
 ## Other frameworks
 
-The tag is a custom element, so it works in Vue, Svelte, Angular, Astro and anything else that writes HTML. Load the file as in [plain HTML](#plain-html), or import the tag from the package. {soon}
+`<spinning-ascii>` is a web component. The browser itself knows the tag, so it works in any framework, and in none. There is no wrapper to wait for: load the file from [plain HTML](#plain-html), and write the tag in any template.
+
+With the package there is one import for each framework. It loads the tag, and is safe on a server. The first four also tell TypeScript and your editor what the tag takes. {soon}
+
+| You use | Write |
+| --- | --- |
+| Vue, Nuxt | `import { SpinningAscii } from 'spinning-ascii/vue'`<br />`<SpinningAscii :figure="lighthouse" />` |
+| Svelte, SvelteKit | `import 'spinning-ascii/svelte'`<br />`<spinning-ascii figure={lighthouse}></spinning-ascii>` |
+| Solid | `import 'spinning-ascii/solid'`<br />`<spinning-ascii prop:figure={lighthouse} />` |
+| Preact | `import 'spinning-ascii/preact'`<br />`<spinning-ascii figure={lighthouse} />` |
+| Angular | `import 'spinning-ascii/tag'`<br />`<spinning-ascii [figure]="lighthouse"></spinning-ascii>` |
+| Lit | `import 'spinning-ascii/tag'`<br />`<spinning-ascii .figure=${lighthouse}></spinning-ascii>` |
+| Astro | `import 'spinning-ascii/tag'` in a `<script>`<br />`<spinning-ascii figure={JSON.stringify(lighthouse)}></spinning-ascii>` |
+
+`lighthouse` is the JSON file, imported. Every [setting](#settings) works in the same way, as in `:speed="0.5"` or `[bounce]="true"`. Two frameworks want one thing more:
+
+- **Angular** has to be told that the tag is not a mistake: add `schemas: [CUSTOM_ELEMENTS_SCHEMA]` to the component.
+- **Vue**, with the file and not the package, takes the tag for a component it cannot find. Set `isCustomElement` to `tag => tag === 'spinning-ascii'` in its compiler options.
+
+<Snippet code={angular.replace(/^.*\n/, '')} lang="ts" title="hero.component.ts" />
+
+To give the tag a name instead of the data, add the figure once. Then `figure="lighthouse"` works all over the site.
 
 <Snippet code={add} lang="ts" />
 
-Vue has to be told that the tag is not one of its components: set `isCustomElement` to `tag => tag === 'spinning-ascii'` in its compiler options.
+### htmx, Alpine, Turbo and jQuery
+
+There is nothing to connect. The tag starts by itself whenever it lands on the page, and follows its attributes when something changes them.
+
+### WordPress, Webflow, Shopify and other site builders
+
+Paste this into a block for your own HTML. The script is needed once on a page.
+
+<Snippet code={`<script src="${CDN}" defer></script>
+<spinning-ascii figure="cat"></spinning-ascii>`} lang="html" />
+
+A figure of your own can go into the tag as it is, in single quotes: `figure='{"parts": [...]}'`.
+
+### Where no script is allowed
+
+Some places take only an iframe, or only a link. In [the studio](/studio/), make what you want and press **iframe**. It copies a line like this one:
+
+<Snippet code={`<iframe src="${new URL('/spinning-ascii/embed/', 'https://riceball-tw.github.io')}#cat&bounce" title="cat, spinning" width="400" height="320" style="border: 0"></iframe>`} lang="html" />
+
+Notion and others want just the address inside it. Where not even that is possible, as in an email or a README, the studio saves a GIF.
+
+### In your unit tests
+
+jsdom and happy-dom cannot draw. There the tag and the components are on the page, with their names and attributes, and stay empty. You need no mocks.
 
 ### By hand
 
@@ -242,6 +287,7 @@ Take `controls` off when you have what you want, unless your visitors should hav
 [The studio](/studio/) is a page to play on. Type a name, any words, an emoji or some numbers, or drop a picture on it, and change the settings until you like it. Then pass it on:
 
 - **copy link.** The link holds the whole thing, figure and settings, so whoever opens it sees what you see. Nothing is uploaded and nobody needs an account.
+- **iframe.** The same thing as a line of HTML, for [a page that takes no scripts](#where-no-script-is-allowed).
 - **GIF.** One turn that loops, for places where a script cannot run: a chat, a README, an email.
 - **text**, **web page**, **terminal** and **for your site.** The last one saves the file from [plain HTML](#plain-html) and shows the tag.
 
