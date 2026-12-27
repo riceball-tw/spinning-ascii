@@ -1,5 +1,5 @@
 ---
-// The theme of the site and the settings of every figure on it: a box under the header, closed until someone opens it, that stays in view while the page scrolls. In the studio it is always at hand.
+// The theme of the site and the settings of every figure on it: a box under the header, closed until someone opens it, that stays in view while the page scrolls. In the studio it stands beside the line to type on, or under the figure where there is no room for that.
 import { CHARSETS, GROUNDS } from '../data'
 import Choice from './Choice.astro'
 const letters: Record<string, string> = { binary: '0/1' }, inks: [string, string][] = [['#e8483a', 'red'], ['#e08a00', 'amber'], ['#22a052', 'green'], ['#3585e8', 'blue'], ['#e2509a', 'pink']]
@@ -59,9 +59,15 @@ const letters: Record<string, string> = { binary: '0/1' }, inks: [string, string
   // open or closed, and still so on the next page
   function open(yes: boolean) { root.classList.toggle('tuning', yes); root.classList.toggle('laid', yes && root.classList.contains('past')); button.setAttribute('aria-expanded', String(yes)); try { sessionStorage.setItem(root.dataset.tuning!, yes ? 'yes' : 'no') } catch {} }
   button.setAttribute('aria-expanded', String(root.classList.contains('tuning')))
-  button.onclick = () => { open(!root.classList.contains('tuning')); if (root.classList.contains('past')) form.querySelector<HTMLInputElement>(':checked')!.focus({ preventScroll: true }) }
+  // in the studio the box scrolls with the page, so it can be open and still out of sight: then the button brings it back
+  const studio = document.body.classList.contains('studio'), seen = () => { const { x, y, width, height } = form.getBoundingClientRect(); return form.contains(document.elementFromPoint(x + width / 2, y + height / 2)) }
+  button.onclick = () => {
+    const yes = !root.classList.contains('tuning') || !seen(); open(yes); if (!yes) return
+    if (studio) form.scrollIntoView({ block: 'end' }) // with as much of the figure above it as there is room for
+    if (studio || root.classList.contains('past')) form.querySelector<HTMLInputElement>(':checked')!.focus({ preventScroll: true })
+  }
   $('#look-close')!.onclick = () => { open(false); button.focus({ preventScroll: true }) }
-  // with the header out of view, the button stays behind as a tab at the top of the window
-  new IntersectionObserver(e => { if (!root.classList.toggle('past', !e.at(-1)!.isIntersecting)) root.classList.remove('laid') }).observe($('header')!)
+  // with the header out of view, the button stays behind as a tab at the top of the window. On a phone the studio may not scroll past more than the header's first line, where the button is
+  new IntersectionObserver(e => { if (!root.classList.toggle('past', !e.at(-1)!.isIntersecting)) root.classList.remove('laid') }).observe($(studio ? 'header .name' : 'header')!)
   new ResizeObserver(() => root.style.setProperty('--row', `${form.offsetHeight}px`)).observe(form)
 </script>
