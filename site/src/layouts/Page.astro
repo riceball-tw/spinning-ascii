@@ -73,7 +73,7 @@ const themes = `${wear('paper')} @media (prefers-color-scheme: dark) { ${wear('s
       import { wear } from '../scripts/look'
 
       const made = import.meta.glob<Figure>('../examples/*.json', { eager: true, import: 'default' })
-      for (const [file, figure] of Object.entries(made)) add(file.split('/').pop()!.replace('.json', ''), figure)
+      for (const [file, figure] of Object.entries(made)) add(file.split('/').pop()!.replace('.json', '').replaceAll('-', ' '), figure) // the names data.ts gives them
       wear()
     </script>
   </body>
