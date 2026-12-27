@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build as esbuild } from 'esbuild'
@@ -136,5 +137,6 @@ test('the package can be imported where there is no page', async () => {
 
 test('the studio and the skill hold the current engine', async () => {
   const { outputFiles: [{ text }] } = await esbuild({ entryPoints: [at('src/engine.ts').pathname], bundle: true, target: 'es2022', format: 'esm', charset: 'utf8', write: false })
-  assert.equal(read('skills/spin-create/engine.mjs'), text, 'run: npm run build'); assert.ok(read('index.html').includes(text.trim()), 'run: npm run build')
+  assert.equal(read('skills/spin-create/engine.mjs'), text, 'run: npm run build')
+  assert.ok(read('index.html').includes(createHash('sha256').update(read('skills/spin-create/embed.js')).digest('hex').slice(0, 16)), 'run: npm run site')
 })

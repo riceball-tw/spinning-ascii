@@ -1,7 +1,7 @@
 // Makes everything that is generated:
 //   dist/                      the npm package, with its types
 //   skills/spin-create/        the engine as plain JavaScript, and embed.js, which one figure is dropped into
-//   index.html                 the studio, which opens from disk with nothing to install
+// The studio is a page of the site: see site/single.mjs.
 import { readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
 import { build, type BuildOptions } from 'esbuild'
 import { execFile } from 'node:child_process'
@@ -30,8 +30,5 @@ await Promise.all([
 for (const f of ['controls', 'engine', 'figures']) rmSync(at(`dist/${f}.d.ts`))
 for (const f of readdirSync(at('dist')).filter(f => f.endsWith('.d.ts'))) writeFileSync(at(`dist/${f}`), read(`dist/${f}`).replace(/(['"]\.\/[\w-]+)\.ts(['"])/g, '$1.js$2'))
 
-const fill: Record<string, string> = { ENGINE: read('skills/spin-create/engine.mjs').trim() + '\nglobalThis.spin = { mount, parse, toPage, toScript, toEmbed, toTag, rasterText, rasterImage, GROUNDS }',
-  EMBED: read('skills/spin-create/embed.js').trim(), FIGURES: JSON.stringify(figures).replace(/</g, '\\u003c'), FORMAT: read('skills/spin-create/format.md').trim() }
-if (/<\/script/i.test(fill.EMBED + fill.FORMAT + fill.ENGINE)) throw new Error('a closing script tag would cut the page short')
-writeFileSync(at('index.html'), read('src/studio.html').replace(/\/\*(ENGINE|EMBED|FIGURES|FORMAT)\*\//g, (_, k: string) => fill[k]))
+if (/<\/script/i.test(read('skills/spin-create/embed.js'))) throw new Error('a closing script tag would cut a page short')
 console.log(`Built with ${Object.keys(figures).join(', ') || 'no figures'}`)

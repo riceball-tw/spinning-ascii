@@ -211,6 +211,41 @@ textarea { display: block; width: 100%; height: 440px; padding: 16px 2ch; border
 #verdict { white-space: pre-line; min-height: 26px }
 #verdict.bad { font-weight: 700 }
 
+/* the studio: the figure takes what the line and the settings leave of the window */
+.studio { display: flex; flex-direction: column; min-height: 100svh; transition: background-color .3s }
+.studio header { width: 100% }
+.studio main { flex: 1; display: flex; flex-direction: column; padding: 0 0 18px }
+#stage { flex: 1; position: relative; min-height: max(300px, 46svh) }
+#stage spinning-ascii { position: absolute; inset: 0; aspect-ratio: auto }
+#stage noscript { display: block; text-align: center }
+.over #stage { outline: 2px dashed var(--ink); outline-offset: -10px }
+.over #stage::after { content: 'drop the picture'; position: absolute; inset: 0; display: grid; place-items: center }
+.desk { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 5ch; align-items: end; padding-inline: max(20px, 2.4vw, 50% - 700px) }
+.studio #look { padding: 0 }
+.prompt { position: relative; display: flex; align-items: baseline; gap: 1ch; font-size: 44px; line-height: 48px; cursor: text }
+#say { flex: 1; height: 48px; padding: 0; border: 0; background: none; outline: 0; caret-color: var(--ink); caret-shape: block }
+#say::placeholder, #change::placeholder { color: var(--soft); opacity: 1 }
+.prompt:not(:focus-within) > span:first-child { color: var(--soft) }
+/* the block that waits for you to type, after the words */
+.cursor { position: absolute; left: 2ch; right: 0; overflow: hidden; white-space: pre; pointer-events: none }
+#mirror { visibility: hidden }
+.cursor::after { content: ''; display: inline-block; width: 1ch; height: .72em; margin-left: .1em; vertical-align: -.08em; background: var(--ink); animation: blink 1.1s step-end infinite }
+.prompt:focus-within .cursor { display: none }
+@keyframes blink { 50% { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .cursor::after { animation: none } }
+#read { max-width: none; margin: 0 0 8px; min-height: 26px; max-height: 104px; overflow-y: auto; white-space: pre-line; overflow-wrap: anywhere }
+#ask { display: flex; flex-wrap: wrap; gap: 0 2ch; margin-bottom: 8px }
+#change { flex: 0 1 34ch; height: 26px; padding: 0; border: 0; border-bottom: 2px solid var(--line); background: none; outline: 0 }
+#change:focus { border-color: var(--ink) }
+.desk section .choices { gap: 0 2ch }
+.desk section .link { min-height: 26px; cursor: pointer }
+.file input { position: absolute; width: 1px; height: 1px; opacity: 0 }
+.file:focus-within { outline: 2px solid var(--ink); outline-offset: 3px }
+.desk section .choices { align-items: center }
+@media (min-width: 1200px) { .tuning .desk { grid-template-columns: minmax(0, 1fr) 68ch } }
+/* with no room beside the line, the figure stays in view while you scroll to the settings */
+@media (max-width: 1199px) and (min-height: 600px) { .tuning #stage { flex: none; height: 44svh; min-height: 0; position: sticky; top: 0; z-index: 1; background: var(--ground) } }
+
 @media (min-width: 1101px) { .tuning { scroll-padding-top: calc(var(--row) + 24px) } .tuning #contents { top: var(--row); max-height: calc(100vh - var(--row)) } }
 @media (max-width: 1100px) {
   .beside { grid-template-columns: minmax(0, 1fr) }

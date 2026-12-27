@@ -706,6 +706,17 @@ function myTurn(me: object, now: number) {
   return (tick + place) % clamp(Math.ceil(sum / BUDGET), 1, 3) === 0
 }
 
+// Writes a frame's characters on a canvas, in w by h.
+const css = new Map<number, string>()
+function write(x: CanvasRenderingContext2D, { cols, rows, code, rgb }: Stage, w: number, h: number) {
+  const cw = w / cols, ch = h / rows; let was = -1
+  x.font = `${cw / .602}px ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace`; x.textBaseline = 'middle'
+  for (let r = 0, q = 0; r < rows; r++) for (let c = 0; c < cols; c++, q++) { const v = code[q]; if (v < 33) continue
+    const k = (rgb[q * 3] >> 3) << 10 | (rgb[q * 3 + 1] >> 3) << 5 | rgb[q * 3 + 2] >> 3
+    if (k !== was) { was = k; let s = css.get(k); if (!s) css.set(k, s = `rgb(${(k >> 10) * 8.226 | 0},${(k >> 5 & 31) * 8.226 | 0},${(k & 31) * 8.226 | 0})`); x.fillStyle = s }
+    x.fillText(String.fromCharCode(v), c * cw, (r + .5) * ch) }
+}
+
 let dab: CanvasRenderingContext2D | null = null
 const rgba = (c: string): ArrayLike<number> => { dab ||= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!; dab.clearRect(0, 0, 1, 1); dab.fillStyle = c; dab.fillRect(0, 0, 1, 1); return dab.getImageData(0, 0, 1, 1).data }
 const toHex = (c: ArrayLike<number>) => '#' + [0, 1, 2].map(i => c[i].toString(16).padStart(2, '0')).join('')
@@ -740,7 +751,7 @@ function mount(el: HTMLElement, input: Input | Recipe, options: Settings = {}): 
   const defaults: Required<Settings> = { ...USUAL, inset: {} }, o = { ...defaults }
   const take = (p: Settings) => { for (const k of Object.keys(p) as (keyof Settings)[]) if (k in defaults) Object.assign(o, { [k]: k === 'bounce' ? +(p[k] ?? 0) : p[k] ?? defaults[k] }) }; take(options)
   const canvas = document.createElement('canvas'), x = canvas.getContext('2d')!, stage = new Stage(1, 1), move = new Motion()
-  const still = matchMedia('(prefers-reduced-motion: reduce)'), css = new Map<number, string>()
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;background:var(--ascii-ground);transition:color 1ms step-start,background-color 1ms step-start'; canvas.tabIndex = 0; el.append(canvas)
   let cloud!: Cloud, waiting: Recipe | { k: 'text'; text: string } | null = null, from: Cloud | null = null, grow = 1, w = 0, h = 0, dpr = 1, raf = 0, last = 0, on = false, dirty = true, gone = false, drag: { x: number; y: number; at: number } | null = null, pull = 0, want = 0, px = 0, py = 0
 
@@ -769,16 +780,11 @@ function mount(el: HTMLElement, input: Input | Recipe, options: Settings = {}): 
     wake() }
 
   function draw() {
-    const { ground, ink, tone, clear } = look(), { cols, rows, code, rgb } = stage, cw = w / cols, ch = h / rows, I = o.inset
+    const { ground, ink, tone, clear } = look(), cw = w / stage.cols, ch = h / stage.rows, I = o.inset
     stage.render(cloud, { yaw: move.yaw, pitch: move.pitch! + move.lean, t: move.t, ground, ink, tone, mono: o.mono, chars: o.chars, rescue: clear || ground !== GROUNDS[cloud.ground || '']?.ground, px: px / cw, py: py / ch, pull, from, k: grow, zoom: still.matches ? 1 : move.zoom,
       top: (I.top || 0) / ch, bottom: (I.bottom || 0) / ch, left: (I.left || 0) / cw, right: (I.right || 0) / cw })
     x.setTransform(dpr, 0, 0, dpr, 0, 0); if (clear) x.clearRect(0, 0, w, h); else { x.fillStyle = ground; x.fillRect(0, 0, w, h) }
-    x.font = `${cw / .602}px ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace`; x.textBaseline = 'middle'
-    let was = -1
-    for (let r = 0, q = 0; r < rows; r++) for (let c = 0; c < cols; c++, q++) { const v = code[q]; if (v < 33) continue
-      const k = (rgb[q * 3] >> 3) << 10 | (rgb[q * 3 + 1] >> 3) << 5 | rgb[q * 3 + 2] >> 3
-      if (k !== was) { was = k; let s = css.get(k); if (!s) css.set(k, s = `rgb(${(k >> 10) * 8.226 | 0},${(k >> 5 & 31) * 8.226 | 0},${(k & 31) * 8.226 | 0})`); x.fillStyle = s }
-      x.fillText(String.fromCharCode(v), c * cw, (r + .5) * ch) }
+    write(x, stage, w, h)
   }
   function frame(now: number) {
     raf = 0; if (gone) return
@@ -869,7 +875,7 @@ function toTag(figure: Input, o: Settings = {}, jsx = false) {
 // number of figures as { name: recipe }.
 function toEmbed(embed: string, figures: Record<string, Recipe | Figure | FigureData>, tag = toTag(Object.keys(figures)[0])) {
   const names = Object.keys(figures)
-  return `// Holds: ${names.join(', ')}\n// Load this file with a script tag, then write this where you want it: ${tag}\n${embed.trim().replace('__FIGURES__', () => json(figures))}\n`
+  return `// Holds: ${names.join(', ') || 'the engine'}\n// Load this file with a script tag, then write this where you want it: ${tag}\n${embed.trim().replace('__FIGURES__', () => json(figures))}\n`
 }
 
-export { mount, play, add, SHELF, USUAL, settings, colours, toTag, toEmbed, parse, build, check, toPage, toScript, PARTS, rasterText, rasterImage, Stage, Motion, ansi, GROUNDS, FIGURES, CHARSETS }
+export { mount, play, add, SHELF, USUAL, settings, colours, toTag, toEmbed, parse, build, check, toPage, toScript, PARTS, rasterText, rasterImage, Stage, Motion, write, ansi, GROUNDS, FIGURES, CHARSETS }

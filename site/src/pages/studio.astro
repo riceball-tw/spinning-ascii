@@ -1,0 +1,26 @@
+---
+// One big figure, one line to type on, and the ways to pass it on. What is on show is always in the address, so that is the link to share.
+import Look from '../components/Look.astro'
+import { format } from '../data'
+import Page from '../layouts/Page.astro'
+---
+<Page title="Studio" description="Type anything and watch it spin as a solid object drawn in ASCII. Then share the link, or keep it as a GIF, a web page, a terminal program or one tag for your site.">
+  <h1 class="sr">The studio</h1>
+  <div id="stage" data-follow><noscript>The studio needs JavaScript. The rest of the site does not.</noscript></div>
+  <div class="desk js-only">
+    <section aria-label="What to spin">
+      <label class="prompt"><span aria-hidden="true">&gt;</span><input id="say" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="What to spin" placeholder="type anything" /><span class="cursor" aria-hidden="true"><span id="mirror"></span></span></label>
+      <p id="read" role="status"></p>
+      <div id="ask" role="group" aria-label="Have an AI draw it" hidden><input id="change" type="text" aria-label="What to change" placeholder="change it: make it red" autocomplete="off" enterkeyhint="go" hidden /><button id="make" type="button" class="link"></button><button id="forget" type="button" class="link" hidden>forget it</button></div>
+      <div class="field"><span class="label" id="try">Try</span><span class="choices" id="tries" role="group" aria-labelledby="try"></span></div>
+      <div class="field"><span class="label" id="share">Share</span><span class="choices" role="group" aria-labelledby="share"><button type="button" class="link" id="link">copy link</button><button type="button" class="link" id="gif">GIF</button><button type="button" class="link" id="text">text</button></span></div>
+      <div class="field"><span class="label" id="keep">Keep</span><span class="choices" role="group" aria-labelledby="keep"><button type="button" class="link" id="page">web page</button><button type="button" class="link" id="term">terminal</button><button type="button" class="link" id="site">for your site</button></span></div>
+    </section>
+    <Look />
+  </div>
+  <script type="text/plain" id="format" is:inline set:html={format.trim()} ></script>
+</Page>
+
+<script>
+  import '../scripts/studio'
+</script>

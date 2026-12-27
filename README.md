@@ -28,7 +28,7 @@ Say how it should look too: `/spin-create a lighthouse, all in our accent colour
 
 The agent writes the object as a small JSON file, looks at it from six sides, fixes it, and puts the tag in your page. There is nothing to install. All your figures go into **one** `spinning-ascii.js`, with the engine in it once, so ten figures cost about 26 KB, not ten engines.
 
-No coding agent? Open `index.html`, type the thing, and press **Build it as an object**. It gives you a prompt for any AI; paste the answer back.
+No coding agent? Open `index.html`, the studio, type the thing, and press **build it as an object**. It gives you a prompt for any AI; paste the answer back. The studio also turns what is on show into a link to share, a GIF, a web page, a terminal program or one tag for your site.
 
 ## As a package
 
@@ -124,9 +124,9 @@ It fills its parent's width at 5:4; size it with CSS. A figure is built when it 
 
 ## Working on it
 
-Written in TypeScript; needs Node 22.18 or later to work on, 18 or later to use. `npm install`, then `npm run build` and `npm test`, which checks the types too. The build writes `dist/` (the package and its types), `index.html` (the studio), and the skill's copies of the engine. To add a built-in figure, save its JSON in `figures/` and build.
+Written in TypeScript; needs Node 22.18 or later to work on, 18 or later to use. `npm install`, then `npm run build` and `npm test`, which checks the types too. The build writes `dist/` (the package and its types) and the skill's copies of the engine. To add a built-in figure, save its JSON in `figures/` and build.
 
-The website is in `site/`, made with Astro: `pnpm install` and `pnpm dev` there.
+The website is in `site/`, made with Astro: `pnpm install` and `pnpm dev` there. Its studio is also written to `index.html` as one file that opens from disk: `npm run site`.
 
 ## Licence
 

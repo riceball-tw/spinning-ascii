@@ -1079,6 +1079,25 @@ function myTurn(me, now) {
   }
   return (tick + place) % clamp(Math.ceil(sum / BUDGET), 1, 3) === 0;
 }
+var css = /* @__PURE__ */ new Map();
+function write(x, { cols, rows, code, rgb }, w, h) {
+  const cw = w / cols, ch = h / rows;
+  let was = -1;
+  x.font = `${cw / 0.602}px ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace`;
+  x.textBaseline = "middle";
+  for (let r = 0, q = 0; r < rows; r++) for (let c = 0; c < cols; c++, q++) {
+    const v = code[q];
+    if (v < 33) continue;
+    const k = rgb[q * 3] >> 3 << 10 | rgb[q * 3 + 1] >> 3 << 5 | rgb[q * 3 + 2] >> 3;
+    if (k !== was) {
+      was = k;
+      let s = css.get(k);
+      if (!s) css.set(k, s = `rgb(${(k >> 10) * 8.226 | 0},${(k >> 5 & 31) * 8.226 | 0},${(k & 31) * 8.226 | 0})`);
+      x.fillStyle = s;
+    }
+    x.fillText(String.fromCharCode(v), c * cw, (r + 0.5) * ch);
+  }
+}
 var dab = null;
 var rgba = (c) => {
   dab ||= Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
@@ -1114,7 +1133,7 @@ function mount(el, input, options = {}) {
   };
   take(options);
   const canvas = document.createElement("canvas"), x = canvas.getContext("2d"), stage = new Stage(1, 1), move = new Motion();
-  const still = matchMedia("(prefers-reduced-motion: reduce)"), css = /* @__PURE__ */ new Map();
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
   canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;background:var(--ascii-ground);transition:color 1ms step-start,background-color 1ms step-start";
   canvas.tabIndex = 0;
   el.append(canvas);
@@ -1179,7 +1198,7 @@ function mount(el, input, options = {}) {
     wake();
   };
   function draw() {
-    const { ground, ink, tone: tone2, clear } = look(), { cols, rows, code, rgb } = stage, cw = w / cols, ch = h / rows, I = o.inset;
+    const { ground, ink, tone: tone2, clear } = look(), cw = w / stage.cols, ch = h / stage.rows, I = o.inset;
     stage.render(cloud, {
       yaw: move.yaw,
       pitch: move.pitch + move.lean,
@@ -1207,21 +1226,7 @@ function mount(el, input, options = {}) {
       x.fillStyle = ground;
       x.fillRect(0, 0, w, h);
     }
-    x.font = `${cw / 0.602}px ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace`;
-    x.textBaseline = "middle";
-    let was = -1;
-    for (let r = 0, q = 0; r < rows; r++) for (let c = 0; c < cols; c++, q++) {
-      const v = code[q];
-      if (v < 33) continue;
-      const k = rgb[q * 3] >> 3 << 10 | rgb[q * 3 + 1] >> 3 << 5 | rgb[q * 3 + 2] >> 3;
-      if (k !== was) {
-        was = k;
-        let s = css.get(k);
-        if (!s) css.set(k, s = `rgb(${(k >> 10) * 8.226 | 0},${(k >> 5 & 31) * 8.226 | 0},${(k & 31) * 8.226 | 0})`);
-        x.fillStyle = s;
-      }
-      x.fillText(String.fromCharCode(v), c * cw, (r + 0.5) * ch);
-    }
+    write(x, stage, w, h);
   }
   function frame(now) {
     raf = 0;
@@ -1446,14 +1451,14 @@ play(${json(recipe2)}, ${json(o)})
 var settings = (o) => Object.fromEntries(["chars", "cell", "speed", "bounce"].filter((k) => o[k] != null && o[k] !== false && o[k] !== USUAL[k]).map((k) => [k, k === "bounce" && o[k] === 1 || o[k]]));
 var colours = (o) => Object.entries({ "--ascii-color": o.color || (o.mono ? "currentColor" : ""), "--ascii-ground": GROUNDS[o.ground || ""]?.ground || (["page", "own"].includes(o.ground) ? "" : o.ground) }).filter((e) => !!e[1]);
 function toTag(figure, o = {}, jsx = false) {
-  const one = ([k, v]) => v === true ? k : typeof v === "object" ? `${k}={${k}}` : jsx && typeof v === "number" ? `${k}={${v}}` : `${k}="${plain(v)}"`, css = colours(o);
+  const one = ([k, v]) => v === true ? k : typeof v === "object" ? `${k}={${k}}` : jsx && typeof v === "number" ? `${k}={${v}}` : `${k}="${plain(v)}"`, css2 = colours(o);
   const all = Object.entries({ figure: jsx || typeof figure === "string" ? figure : "name" in figure && figure.name || "figure", ...settings(o) }).map(one);
-  if (css.length) all.push(jsx ? `style={{ ${css.map(([k, v]) => `'${k}': ${JSON.stringify(v)}`).join(", ")} }}` : `style="${plain(css.map((e) => e.join(": ")).join("; "))}"`);
+  if (css2.length) all.push(jsx ? `style={{ ${css2.map(([k, v]) => `'${k}': ${JSON.stringify(v)}`).join(", ")} }}` : `style="${plain(css2.map((e) => e.join(": ")).join("; "))}"`);
   return jsx ? `<SpinningAscii ${all.join(" ")} />` : `<spinning-ascii ${all.join(" ")}></spinning-ascii>`;
 }
 function toEmbed(embed, figures, tag = toTag(Object.keys(figures)[0])) {
   const names = Object.keys(figures);
-  return `// Holds: ${names.join(", ")}
+  return `// Holds: ${names.join(", ") || "the engine"}
 // Load this file with a script tag, then write this where you want it: ${tag}
 ${embed.trim().replace("__FIGURES__", () => json(figures))}
 `;
@@ -1481,5 +1486,6 @@ export {
   toEmbed,
   toPage,
   toScript,
-  toTag
+  toTag,
+  write
 };
