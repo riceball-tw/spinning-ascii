@@ -69,6 +69,12 @@ test('scenes keep their size, place and copies whatever units they use', () => {
   assert.ok(build({ k: 'scene', parts: [{ shape: 'box', size: [1, 1, 1], repeat: [{ count: 15, step: [1.1, 0, 0] }, { count: 15, step: [0, 1.1, 0] }, { count: 15, step: [0, 0, 1.1] }] }] }).n < 240000)
 })
 
+test('no figure is cut off at the top or the foot, whatever its width and tilt', () => {
+  const all = readdirSync(at('figures')).map(f => parse(read(`figures/${f}`)) as Recipe).concat(Object.keys(FIGURES).map(name => ({ k: 'figure', name })), [{ k: 'scene', tilt: 40, parts: [{ shape: 'cylinder', size: [2, .3] }, { shape: 'ball', size: .4, at: [0, .8, 0] }] }])
+  for (const r of all) for (const yaw of [0, .8, 1.6, 2.4, 3.2]) { const c = build(r), s = new Stage(70, 28).render({ ...c, sprites: [], labels: [] }, { ...GROUNDS.coal, yaw }), edge = (from: number) => s.id.subarray(from * s.W, (from + 3) * s.W).filter(i => i >= 0).length // the last dots are never drawn on, so look at three rows
+    assert.equal(edge(0) + edge(s.H - 3), 0, `${'name' in r ? r.name : r.k} at ${yaw}`) }
+})
+
 test('one colour means one colour, on dark and light', () => {
   for (const ground of ['coal', 'paper']) for (const name of ['tree', 'heart']) { const s = draw({ k: 'figure', name }, { ground, tone: '#ff0000' }), t = draw({ k: 'figure', name }, { ground }); let other = 0, seen = 0
     for (let q = 0; q < s.code.length; q++) if (s.code[q] > 32) { seen++; const [r, g, b] = s.rgb.subarray(q * 3, q * 3 + 3); if (Math.abs(g - b) > 3 || r < g) other++ }

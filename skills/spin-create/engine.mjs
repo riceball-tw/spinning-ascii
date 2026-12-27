@@ -218,7 +218,12 @@ var Builder = class {
       hi = Math.max(hi, d[i + 1]);
       rx = Math.max(rx, Math.hypot(d[i], d[i + 2]));
     }
-    const cy = (lo + hi) / 2;
+    const cy = (lo + hi) / 2, rim = Array.from({ length: 25 }, () => [-1, 0]);
+    for (let i = 0; i < d.length; i += 11) {
+      const y = d[i + 1], far = Math.hypot(d[i], d[i + 2]), band = rim[Math.round((y - lo) / (hi - lo || 1) * 24)];
+      band[0] = Math.max(band[0], far);
+      if (Math.abs(y - cy) > Math.abs(band[1])) band[1] = y - cy;
+    }
     const c = {
       n,
       pos: new Float32Array(n * 3),
@@ -229,6 +234,7 @@ var Builder = class {
       rnd: new Float32Array(n),
       rx,
       ry: (hi - lo) / 2,
+      rim: rim.filter((b) => b[0] >= 0),
       s: this.s,
       tilt: 0.16,
       face: 0,
@@ -902,8 +908,10 @@ var Stage = class {
     id.fill(-1);
     code.fill(32);
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), fw = W - (left + right) * SX, fh = H - (top + bottom) * SY;
-    const tall = c.ry * cp + c.rx * Math.abs(sp) * 0.8, scale = Math.min(fw * 0.435 / c.rx, fh * 0.43 / tall) * (c.beat ? 1 + 0.05 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 6) + 0.03 * Math.pow(Math.max(0, Math.sin(t * 4.4 - 0.9)), 6) : 1);
-    const ox = left * SX + fw / 2, oy = top * SY + fh / 2, { pos, nrm, glow, phase, rnd, n } = c, X = px * SX, Y = py * SY, reach = Math.min(fw, fh) * 0.2, r2 = reach * reach, morph = from && grow < 1;
+    let reach = 0;
+    for (const [r, y] of c.rim) for (const z of [r, -r]) reach = Math.max(reach, Math.abs(y * cp - z * sp) * FAR / (FAR - y * sp - z * cp));
+    const tall = c.ry * cp + c.rx * Math.abs(sp) * 0.8, scale = Math.min(fw * 0.435 / c.rx, fh * 0.43 / tall, fh * 0.48 / reach) * (c.beat ? 1 + 0.05 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 6) + 0.03 * Math.pow(Math.max(0, Math.sin(t * 4.4 - 0.9)), 6) : 1);
+    const ox = left * SX + fw / 2, oy = top * SY + fh / 2, { pos, nrm, glow, phase, rnd, n } = c, X = px * SX, Y = py * SY, r2 = (Math.min(fw, fh) * 0.2) ** 2, morph = from && grow < 1;
     const [lx, ly, lz, hx, hy, hz] = c.face > 0.4 ? FRONT_LAMP : SIDE_LAMP;
     const ease = (v) => v < 0.5 ? 4 * v * v * v : 1 - (2 - 2 * v) ** 3 / 2;
     for (let i = 0, j = 0; i < n; i++, j += 3) {

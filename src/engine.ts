@@ -22,7 +22,7 @@ interface Sprite { x: number; y: number; z: number; v: number; w: number; ch: st
 export interface Look { ground: string; ink: string; tone?: string | null; clear?: boolean; own?: boolean }
 export interface Cloud {
   n: number; pos: Float32Array; nrm: Float32Array; rgb: Uint8Array; glow: Float32Array; phase: Float32Array; rnd: Float32Array
-  rx: number; ry: number; s: number; tilt: number; face: number; ground: string | null; labels: Tag[]; sprites: Sprite[]; inked: number[]
+  rx: number; ry: number; /** The widest circle at each of some heights, [radius, y]. */ rim: [number, number][]; s: number; tilt: number; face: number; ground: string | null; labels: Tag[]; sprites: Sprite[]; inked: number[]
   tumble?: number; beat?: number; photo?: boolean; rescue?: boolean
   inkedAs?: string; top?: number; from?: Recipe; grain?: number
 }
@@ -179,9 +179,10 @@ class Builder {
     const { d } = this, n = d.length / 11
     let lo = 1e9, hi = -1e9, rx = 0
     for (let i = 0; i < d.length; i += 11) { lo = Math.min(lo, d[i + 1]); hi = Math.max(hi, d[i + 1]); rx = Math.max(rx, Math.hypot(d[i], d[i + 2])) }
-    const cy = (lo + hi) / 2
+    const cy = (lo + hi) / 2, rim = Array.from({ length: 25 }, (): [number, number] => [-1, 0])
+    for (let i = 0; i < d.length; i += 11) { const y = d[i + 1], far = Math.hypot(d[i], d[i + 2]), band = rim[Math.round((y - lo) / (hi - lo || 1) * 24)]; band[0] = Math.max(band[0], far); if (Math.abs(y - cy) > Math.abs(band[1])) band[1] = y - cy }
     const c: Cloud = { n, pos: new Float32Array(n * 3), nrm: new Float32Array(n * 3), rgb: new Uint8Array(n * 3), glow: new Float32Array(n), phase: new Float32Array(n), rnd: new Float32Array(n),
-      rx, ry: (hi - lo) / 2, s: this.s, tilt: .16, face: 0, ground: null,
+      rx, ry: (hi - lo) / 2, rim: rim.filter(b => b[0] >= 0), s: this.s, tilt: .16, face: 0, ground: null,
       labels: this.labels.map(l => ({ ...l, y: l.y - cy })), sprites: this.sprites, inked: this.inked, ...o }
     for (let i = 0; i < n; i++) {
       const k = i * 11, j = i * 3
@@ -596,8 +597,10 @@ class Stage {
     const top0 = paper ? 1 : c.top!
     depth.fill(-1e9); id.fill(-1); code.fill(32)
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), fw = W - (left + right) * SX, fh = H - (top + bottom) * SY
-    const tall = c.ry * cp + c.rx * Math.abs(sp) * .8, scale = Math.min(fw * .435 / c.rx, fh * .43 / tall) * (c.beat ? 1 + .05 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 6) + .03 * Math.pow(Math.max(0, Math.sin(t * 4.4 - .9)), 6) : 1)
-    const ox = left * SX + fw / 2, oy = top * SY + fh / 2, { pos, nrm, glow, phase, rnd, n } = c, X = px * SX, Y = py * SY, reach = Math.min(fw, fh) * .2, r2 = reach * reach, morph = from && grow < 1
+    // What is near looks larger, so a wide foot can reach further down than it is tall.
+    let reach = 0; for (const [r, y] of c.rim) for (const z of [r, -r]) reach = Math.max(reach, Math.abs(y * cp - z * sp) * FAR / (FAR - y * sp - z * cp))
+    const tall = c.ry * cp + c.rx * Math.abs(sp) * .8, scale = Math.min(fw * .435 / c.rx, fh * .43 / tall, fh * .48 / reach) * (c.beat ? 1 + .05 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 6) + .03 * Math.pow(Math.max(0, Math.sin(t * 4.4 - .9)), 6) : 1)
+    const ox = left * SX + fw / 2, oy = top * SY + fh / 2, { pos, nrm, glow, phase, rnd, n } = c, X = px * SX, Y = py * SY, r2 = (Math.min(fw, fh) * .2) ** 2, morph = from && grow < 1
     const [lx, ly, lz, hx, hy, hz] = c.face > .4 ? FRONT_LAMP : SIDE_LAMP
     const ease = (v: number) => v < .5 ? 4 * v * v * v : 1 - (2 - 2 * v) ** 3 / 2
 
