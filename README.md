@@ -115,7 +115,7 @@ The same names everywhere: attributes on the tag, props in React, options for `m
 | `label` | the accessible name |
 | `controls` | an Adjust button on the figure: change these and the colours by hand, then copy the code |
 
-It fills its parent's width at 5:4; size it with CSS. Figures off screen do no work, several on screen share a time budget, and `prefers-reduced-motion` holds them still.
+It fills its parent's width at 5:4; size it with CSS. A figure is built when it comes near the screen and does no work off it, several on screen share a time budget, and `prefers-reduced-motion` holds them still.
 
 ## How it works
 

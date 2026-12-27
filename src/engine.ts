@@ -695,7 +695,7 @@ class Motion {
 // Figures on screen share a time budget: when together they would take too much of a frame, they
 // take turns, each drawing every second or third frame. Speed is by the clock, so it is unchanged.
 const live = new Map<object, number>(), BUDGET = 6
-let tick = 0, tickAt = 0
+let tick = 0, tickAt = 0, builtAt = 0
 function myTurn(me: object, now: number) {
   if (now !== tickAt) { tickAt = now; tick++ }
   let sum = 0, place = 0, i = 0; for (const [k, ms] of live) { if (k === me) place = i; i++; sum += ms }
@@ -737,13 +737,16 @@ function mount(el: HTMLElement, input: Input | Recipe, options: Settings = {}): 
   const canvas = document.createElement('canvas'), x = canvas.getContext('2d')!, stage = new Stage(1, 1), move = new Motion()
   const still = matchMedia('(prefers-reduced-motion: reduce)'), css = new Map<number, string>()
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;background:var(--ascii-ground);transition:color 1ms step-start,background-color 1ms step-start'; canvas.tabIndex = 0; el.append(canvas)
-  let cloud!: Cloud, from: Cloud | null = null, grow = 1, w = 0, h = 0, dpr = 1, raf = 0, last = 0, on = true, dirty = true, gone = false, drag: { x: number; y: number; at: number } | null = null, pull = 0, want = 0, px = 0, py = 0
+  let cloud!: Cloud, waiting: Recipe | { k: 'text'; text: string } | null = null, from: Cloud | null = null, grow = 1, w = 0, h = 0, dpr = 1, raf = 0, last = 0, on = false, dirty = true, gone = false, drag: { x: number; y: number; at: number } | null = null, pull = 0, want = 0, px = 0, py = 0
 
-  const toCloud = (input: Input | Recipe): Cloud | null => { const p = typeof input === 'string' ? parse(input) : recipe(input), r = p?.k === 'text' ? rasterText(p.text) : p; if (r?.k === 'bad') throw new Error(r.why); const g = spacing(); return r && Object.assign(build(r, g), { from: r, grain: g }) }
+  const toCloud = (p: Recipe | { k: 'text'; text: string }): Cloud | null => { const r = p.k === 'text' ? rasterText(p.text) : p, g = spacing(); return r && Object.assign(build(r, g), { from: r, grain: g }) }
+  // Building takes a few milliseconds, so a figure waits until it comes near the screen, and only one is built in each frame.
+  const solid = () => { if (!waiting) return cloud; const next = toCloud(waiting); waiting = null; if (!next) return cloud
+    from = cloud && !still.matches ? cloud : null; grow = from ? 0 : 1; if (next.face) move.yaw = from ? -.9 : -.5; return cloud = next }
   // Points about two dots apart are enough, so a small figure needs fewer.
   const spacing = () => { const dots = 4 * Math.min(el.clientWidth, el.clientHeight) / cell(); return dots ? clamp(2.1 / (.43 * dots), FINE, .024) : FINE }
   let seen: Look | null = null, readAt = 0
-  const base = (): Look => { const g = o.ground === 'own' ? cloud.ground || '' : o.ground
+  const base = (): Look => { const g = o.ground === 'own' ? solid().ground || '' : o.ground
     if (Object.hasOwn(GROUNDS, g)) return GROUNDS[g]
     if (isColor(g)) return { ground: toHex(hex(g)), ink: lightOf(hex(g)) > .55 ? '#16161a' : '#f4f4f0' }
     if (g !== 'page') return GROUNDS.coal
@@ -774,6 +777,8 @@ function mount(el: HTMLElement, input: Input | Recipe, options: Settings = {}): 
   }
   function frame(now: number) {
     raf = 0; if (gone) return
+    if (waiting) { if (!on) return; if (now === builtAt) return wake(); builtAt = now; try { solid() } catch (e) { waiting = null; console.error(e) } }
+    if (!cloud) return
     if (!dirty && !myTurn(api, now)) return wake()
     const began = performance.now(), dt = Math.min(.08, (now - last) / 1000 || .016); last = now
     if (!drag) move.step(dt, cloud, still.matches ? 0 : o.speed); else move.t += dt
@@ -792,7 +797,7 @@ function mount(el: HTMLElement, input: Input | Recipe, options: Settings = {}): 
   canvas.onpointerup = canvas.onpointercancel = () => { drag = null; canvas.style.cursor = 'grab'; wake() }
   canvas.onpointerleave = () => { want = 0; wake() }
   canvas.onkeydown = e => { const k = { ArrowLeft: -3, ArrowRight: 3 }[e.key as 'ArrowLeft']; if (k) { move.kick = clamp(move.kick + k, -9, 9); e.preventDefault(); wake() } }
-  const ro = new ResizeObserver(size), io = new IntersectionObserver(e => { on = e[e.length - 1].isIntersecting; if (on) wake() })
+  const ro = new ResizeObserver(size), io = new IntersectionObserver(e => { on = e[e.length - 1].isIntersecting; if (on) wake() }, { rootMargin: '120px' })
   const back = () => { last = performance.now(); wake() }
   document.addEventListener('visibilitychange', back)
   // A figure that is holding still must still follow the page into the dark.
@@ -801,10 +806,10 @@ function mount(el: HTMLElement, input: Input | Recipe, options: Settings = {}): 
   canvas.addEventListener('transitionrun', themed); dark.addEventListener('change', themed); for (const n of [document.documentElement, document.body]) if (n) mo.observe(n, { attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-mode'] })
 
   const api: Running = {
-    set(input) { const next = toCloud(input); if (!next) return api; from = cloud && !still.matches ? cloud : null; grow = from ? 0 : 1; if (next.face) move.yaw = from ? -.9 : -.5; cloud = next; wake(); return api },
+    set(input) { const next = typeof input === 'string' ? parse(input) : recipe(input), bad = next?.k === 'bad' ? next.why : next?.k === 'scene' ? check(next).join('\n') : ''; if (bad) throw new Error(bad); if (next) { waiting = next as Recipe; wake() } return api },
     update(p) { const was = o.cell; readAt = 0; take(p); if (o.cell !== was) size(); wake(); return api },
     element: el, get options() { const { inset, ...rest } = o; return rest },
-    text: () => stage.text(), look, get cloud() { return cloud }, get yaw() { return move.yaw }, set yaw(v) { move.yaw = v; wake() },
+    text: () => stage.text(), look, get cloud() { return solid() }, get yaw() { return move.yaw }, set yaw(v) { move.yaw = v; wake() },
     destroy() { cancelAnimationFrame(raf); live.delete(api); ro.disconnect(); io.disconnect(); mo.disconnect(); dark.removeEventListener('change', themed); document.removeEventListener('visibilitychange', back); canvas.remove(); gone = true },
   }
   api.set(input); ro.observe(el); io.observe(el); return api

@@ -1054,6 +1054,7 @@ var live = /* @__PURE__ */ new Map();
 var BUDGET = 6;
 var tick = 0;
 var tickAt = 0;
+var builtAt = 0;
 function myTurn(me, now) {
   if (now !== tickAt) {
     tickAt = now;
@@ -1106,12 +1107,20 @@ function mount(el, input, options = {}) {
   canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;background:var(--ascii-ground);transition:color 1ms step-start,background-color 1ms step-start";
   canvas.tabIndex = 0;
   el.append(canvas);
-  let cloud, from = null, grow = 1, w = 0, h = 0, dpr = 1, raf = 0, last = 0, on = true, dirty = true, gone = false, drag = null, pull = 0, want = 0, px = 0, py = 0;
-  const toCloud = (input2) => {
-    const p = typeof input2 === "string" ? parse(input2) : recipe(input2), r = p?.k === "text" ? rasterText(p.text) : p;
-    if (r?.k === "bad") throw new Error(r.why);
-    const g = spacing();
+  let cloud, waiting = null, from = null, grow = 1, w = 0, h = 0, dpr = 1, raf = 0, last = 0, on = false, dirty = true, gone = false, drag = null, pull = 0, want = 0, px = 0, py = 0;
+  const toCloud = (p) => {
+    const r = p.k === "text" ? rasterText(p.text) : p, g = spacing();
     return r && Object.assign(build(r, g), { from: r, grain: g });
+  };
+  const solid = () => {
+    if (!waiting) return cloud;
+    const next = toCloud(waiting);
+    waiting = null;
+    if (!next) return cloud;
+    from = cloud && !still.matches ? cloud : null;
+    grow = from ? 0 : 1;
+    if (next.face) move.yaw = from ? -0.9 : -0.5;
+    return cloud = next;
   };
   const spacing = () => {
     const dots = 4 * Math.min(el.clientWidth, el.clientHeight) / cell();
@@ -1119,7 +1128,7 @@ function mount(el, input, options = {}) {
   };
   let seen = null, readAt = 0;
   const base = () => {
-    const g = o.ground === "own" ? cloud.ground || "" : o.ground;
+    const g = o.ground === "own" ? solid().ground || "" : o.ground;
     if (Object.hasOwn(GROUNDS, g)) return GROUNDS[g];
     if (isColor(g)) return { ground: toHex(hex(g)), ink: lightOf(hex(g)) > 0.55 ? "#16161a" : "#f4f4f0" };
     if (g !== "page") return GROUNDS.coal;
@@ -1205,6 +1214,18 @@ function mount(el, input, options = {}) {
   function frame(now) {
     raf = 0;
     if (gone) return;
+    if (waiting) {
+      if (!on) return;
+      if (now === builtAt) return wake();
+      builtAt = now;
+      try {
+        solid();
+      } catch (e) {
+        waiting = null;
+        console.error(e);
+      }
+    }
+    if (!cloud) return;
     if (!dirty && !myTurn(api, now)) return wake();
     const began = performance.now(), dt = Math.min(0.08, (now - last) / 1e3 || 0.016);
     last = now;
@@ -1268,7 +1289,7 @@ function mount(el, input, options = {}) {
   const ro = new ResizeObserver(size), io = new IntersectionObserver((e) => {
     on = e[e.length - 1].isIntersecting;
     if (on) wake();
-  });
+  }, { rootMargin: "120px" });
   const back = () => {
     last = performance.now();
     wake();
@@ -1287,13 +1308,12 @@ function mount(el, input, options = {}) {
   for (const n of [document.documentElement, document.body]) if (n) mo.observe(n, { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-mode"] });
   const api = {
     set(input2) {
-      const next = toCloud(input2);
-      if (!next) return api;
-      from = cloud && !still.matches ? cloud : null;
-      grow = from ? 0 : 1;
-      if (next.face) move.yaw = from ? -0.9 : -0.5;
-      cloud = next;
-      wake();
+      const next = typeof input2 === "string" ? parse(input2) : recipe(input2), bad = next?.k === "bad" ? next.why : next?.k === "scene" ? check(next).join("\n") : "";
+      if (bad) throw new Error(bad);
+      if (next) {
+        waiting = next;
+        wake();
+      }
       return api;
     },
     update(p) {
@@ -1312,7 +1332,7 @@ function mount(el, input, options = {}) {
     text: () => stage.text(),
     look,
     get cloud() {
-      return cloud;
+      return solid();
     },
     get yaw() {
       return move.yaw;
