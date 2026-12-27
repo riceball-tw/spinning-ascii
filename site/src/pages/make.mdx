@@ -1,0 +1,132 @@
+---
+layout: ../layouts/Page.astro
+title: Make
+description: "The figure format: a small JSON file of simple solid parts. Every shape and setting, with live examples and an editor."
+heading: Make a figure
+figure: coffee machine
+lead: "A figure is a small JSON file: a list of simple, solid parts. An AI can write it for you. This page is for reading one, changing one, or writing one yourself."
+groups:
+  editor: Try it
+  the-object: Format
+  put-it-in-your-site: Use it
+---
+import Editor from '../components/Editor.astro'
+import Live from '../components/Live.astro'
+import Shapes from '../components/Shapes.astro'
+import Snippet from '../components/Snippet.astro'
+import { prose } from '../components/prose'
+import { format, soon } from '../data'
+import stripes from '../examples/live/stripes.json?raw'
+import stair from '../examples/live/stair.json?raw'
+import posts from '../examples/live/posts.json?raw'
+import cart from '../examples/live/cart.json?raw'
+import check from '../examples/check.ts?raw'
+
+export const components = prose
+export const lamp = format.split('```json\n')[1].split('\n```')[0]
+
+## Editor
+
+Start from a finished figure and change something: a colour, a size, a whole part. The drawing follows as you type.
+
+<Editor />
+
+## The object
+
+```json
+{ "name": "lamp", "ground": "spruce", "tilt": 16, "front": false, "air": "none", "parts": [] }
+```
+
+| Field | What it is |
+| --- | --- |
+| `name` | One to three lowercase words. |
+| `ground` | The background it was drawn for: `spruce`, `coal`, `cobalt`, `tomato`, `rose` or `paper`. On a page the figure is see-through, and the page’s own colour is used. |
+| `tilt` | How far you look down on it, in degrees. 10 to 25 suits most things, and 35 to 45 suits flat ones. |
+| `front` | `true` for a thing with a face or a front, such as a house or an animal. It then turns more slowly while it faces you. |
+| `air` | `snow`, `stars` or `none`. |
+| `parts` | The list of parts. This is the only field you must give. |
+
+The x axis goes to the right, y goes up, and z comes towards you, so the front of a figure faces +z. It spins about the vertical axis. Use any units you like: the figure is centred and scaled to fit.
+
+## Shapes
+
+Every part has a `shape`. Points are measured from the part’s own place; every other shape is centred on it.
+
+<Shapes />
+
+## Place and colour
+
+Any part can also have these.
+
+| Field | What it does |
+| --- | --- |
+| `at` | Where it is: `[x, y, z]`. |
+| `turn` | Degrees about its own centre: `[x, y, z]`, in that order. To lay a cylinder along x, use `[0, 0, 90]`. |
+| `color` | `"#rrggbb"`, or `"ink"` for the colour of the text around it, or a list of colours that repeats take in turn. |
+| `glow` | From 0.6 to 1.2, it makes the part a light. Keep it to small parts, such as lamps and screens. |
+| `blink` | `true` makes a light pulse. |
+| `stripe` | Bands of a second colour: `{ "color": "#ffffff", "every": 0.2, "axis": "y" }`. |
+| `rough` | From 0.2 to 0.8, for fur, leaves, rock or bread. |
+| `stretch` | Squashes or lengthens the part: `[x, y, z]`. |
+| `repeat` | Copies of the part. The next section shows how. |
+
+<Live title="Stripes and a light" json={stripes} />
+
+## Repeats and groups
+
+Build a thing once, then place it many times.
+
+### In a row
+
+`step` is the distance between copies, and `twist` turns each one a little further.
+
+<Live title="A spiral stair" json={stair} />
+
+### In a circle
+
+Put the part away from the centre with `at`, and say how many there are. Add `"axis": "z"` for a circle that faces you, such as the spokes of a wheel.
+
+<Live title="A ring of posts" json={posts} />
+
+### As a mirror image
+
+`{ "mirror": "x" }` gives you the part and its reflection: two eyes, two ears, two wings.
+
+### As a group
+
+A part with `parts` in place of `shape` is a group. It takes `at`, `turn`, `color` and `repeat`, so one wheel can become four.
+
+<Live title="A cart with wheels" json={cart} />
+
+## What looks good
+
+- Name the two or three things that make the object itself and nothing else, and make them larger than life. For a lighthouse: a tapering tower, bands, and a glass lantern.
+- Think of a good toy: chunky, round, and whole from every side, because the back is seen too.
+- Most good figures have 12 to 40 parts, before repeats.
+- Detail thinner than about 1/40 of the figure disappears.
+- Give neighbouring parts clearly different brightness, not only a different hue. In one colour, brightness is all that tells them apart.
+- Parts must touch or overlap. Something laid on a surface, such as a window or an eye, has to stick out of it by about 1/50 of the figure.
+
+Here is a whole one: a desk lamp in six parts, two of them in a group so that the shade and its bulb lean together.
+
+<Live title="desk-lamp.json" json={lamp} />
+
+## Put it in your site
+
+**With the skill.** Save the file in the folder that holds your figures, and ask the agent to build. Or run the skill’s own command; the first part of the path depends on where your agent keeps its skills.
+
+```sh
+node .claude/skills/spin-create/make.mjs public/spinning-ascii/desk-lamp.json
+```
+
+It names any mistake by its part, draws the figure from six sides into `desk-lamp-look.png`, and builds every figure in that folder into one `spinning-ascii.js`.
+
+**Without anything.** Paste the JSON into the line at the top of [the studio](/studio/) and press **for your site**, or **copy link** to send it to somebody.
+
+**With the package.** Import the JSON and pass it as `figure`, as in [React and TypeScript](/docs/#a-figure-of-your-own). {soon} `check` tells you what is wrong with a figure, in plain words:
+
+<Snippet code={check} lang="ts" />
+
+## Ask any AI
+
+Without a coding agent, type the thing into [the studio](/studio/) and press **build it as an object**. It copies a prompt that works with any AI. Paste the answer back into the same line.

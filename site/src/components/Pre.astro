@@ -1,0 +1,6 @@
+---
+// A fenced block in the prose. Whatever follows the language is its title.
+import Frame from './Frame.astro'
+const { title, ...rest } = Astro.props
+---
+<Frame title={title}><pre {...rest}><slot /></pre></Frame>

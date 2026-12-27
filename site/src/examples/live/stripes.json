@@ -1,0 +1,9 @@
+{ "tilt": 16, "parts": [
+  { "shape": "ball", "at": [-1.5, 0, 0], "size": 0.6,
+    "color": "#e2553d",
+    "stripe": { "color": "#fff1da", "every": 0.2, "axis": "x" } },
+  { "shape": "ball", "size": 0.6,
+    "color": "#ffd257", "glow": 1, "blink": true },
+  { "shape": "ball", "at": [1.5, 0, 0], "size": 0.6,
+    "color": "#4bbd74", "rough": 0.8 }
+] }

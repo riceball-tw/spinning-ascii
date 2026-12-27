@@ -1,0 +1,19 @@
+---
+// An example that runs the very text it shows. Its CSS is nested under its own id, so it cannot reach the rest of the page.
+import { sound } from '../data'
+import Snippet from './Snippet.astro'
+interface Props { css?: string; html?: string; json?: string; title?: string }
+const { css, html, json, title } = Astro.props
+if (json) sound(json)
+Astro.locals.lives = (Astro.locals.lives ?? 0) + 1
+const id = `live-${Astro.locals.lives}`
+---
+<div class="live" id={id}>
+  {css && <style is:inline set:html={`#${id} { ${css.replaceAll(':root', '&')} }`} />}
+  <div class="codes">
+    {css && <Snippet code={css} lang="css" title="CSS" what="the CSS" />}
+    {html && <Snippet code={html} lang="html" title="HTML" what="the HTML" />}
+    {json && <Snippet code={json} lang="json" title={title} what="the JSON" />}
+  </div>
+  <div class="result">{html && <Fragment set:html={html} />}{json && <spinning-ascii figure={json} label={`${title}, spinning`} />}</div>
+</div>

@@ -1,0 +1,6 @@
+{ "tilt": 24, "parts": [
+  { "shape": "cylinder", "at": [0.9, 0, 0], "size": [0.09, 0.8],
+    "color": ["#5aa9e6", "#ffc23d"], "repeat": { "around": 12 } },
+  { "shape": "ring", "at": [0, 0.4, 0], "size": [0.9, 0.08],
+    "color": "#e2553d" }
+] }

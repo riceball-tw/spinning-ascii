@@ -1,0 +1,51 @@
+---
+import { format, madeText, ownText, sound } from '../data'
+import Frame from './Frame.astro'
+
+const mug = `{
+  "name": "mug",
+  "ground": "coal",
+  "tilt": 26,
+  "parts": [
+    { "shape": "cylinder", "at": [0, 0.5, 0],
+      "size": [0.5, 1], "color": "#e2553d",
+      "stripe": { "color": "#fff1da", "every": 0.34,
+                  "axis": "y" } },
+    { "shape": "ring", "at": [0, 1, 0],
+      "size": [0.46, 0.05], "color": "#fff1da" },
+    { "shape": "cylinder", "at": [0, 1, 0],
+      "size": [0.43, 0.03], "color": "#a5683d" },
+    { "shape": "tube", "size": 0.07, "color": "#f0a02c",
+      "path": [[0.48, 0.82, 0], [0.86, 0.76, 0],
+               [0.84, 0.3, 0], [0.48, 0.2, 0]] }
+  ]
+}`
+const starts = { mug, 'desk lamp': format.split('```json\n')[1].split('\n```')[0], ...ownText, ...madeText }
+Object.values(starts).forEach(sound)
+---
+<div class="editor">
+  <noscript><p class="note">The editor needs JavaScript. The rest of this page does not.</p></noscript>
+  <p class="from js-only"><label>Start from <select id="start">{Object.entries(starts).map(([name, json]) => <option value={json}>{name}</option>)}</select></label></p>
+  <div class="panes">
+    <Frame title="figure.json" what="the figure"><textarea id="json" aria-label="Figure JSON" aria-describedby="verdict" spellcheck="false" autocapitalize="off">{mug}</textarea></Frame>
+    <spinning-ascii id="made" figure={mug}></spinning-ascii>
+  </div>
+  <p id="verdict" role="status"></p>
+</div>
+
+<script>
+  import { check } from 'spinning-ascii'
+  import type { SpinningAsciiElement } from 'spinning-ascii/tag'
+  import { $ } from '../scripts/dom'
+
+  // the figure follows its JSON
+  const json = $<HTMLTextAreaElement>('#json')!, made = $<SpinningAsciiElement>('#made')!, verdict = $('#verdict')!, start = $<HTMLSelectElement>('#start')!
+  function read() {
+    let figure, bad: string[]; try { figure = JSON.parse(json.value); bad = check(figure) } catch (e) { bad = [`The JSON is broken: ${(e as Error).message}`] }
+    verdict.classList.toggle('bad', !!bad.length); verdict.textContent = bad.length ? bad.join('\n') : `It builds: ${figure.parts.length} part${figure.parts.length === 1 ? '' : 's'}.`
+    if (!bad.length) { made.figure = figure; made.setAttribute('label', `${figure.name || 'Your figure'}, spinning`) }
+  }
+  let wait = 0; json.oninput = () => { clearTimeout(wait); wait = window.setTimeout(read, 250) }
+  start.onchange = () => { json.value = start.value; json.scrollTop = 0; read() }
+  start.selectedIndex = 0; json.value = start.value; read()
+</script>

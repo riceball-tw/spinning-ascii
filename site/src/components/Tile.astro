@@ -1,0 +1,8 @@
+---
+import { cap, madeText, names, spin, type Settings } from '../data'
+import { toTag } from '../../../src/engine.ts'
+import Tag from './Tag.astro'
+interface Props { figure: string; look?: Settings; title?: string; note?: string; id?: string; /** Its heading, one below the one above it. */ level?: 'h3' | 'h4' }
+const { figure, look = {}, title = cap(figure), note, id, level: Title = 'h3' } = Astro.props, tag = toTag(figure, look)
+---
+<div class="tile" id={id}><Fragment set:html={names.includes(figure) || figure in madeText ? spin(figure, look) : tag} /><Title>{title}</Title>{note && <p>{note}</p>}<slot name="note" /><Tag tag={tag} what={`the tag for ${title}`} />{Astro.slots.has('default') && <p class="links"><slot /></p>}</div>

@@ -1,0 +1,6 @@
+{ "tilt": 14, "parts": [
+  { "shape": "box", "at": [0.5, 0, 0], "size": [1, 0.1, 0.34],
+    "color": ["#f0a02c", "#fff1da"],
+    "repeat": { "count": 14, "step": [0, 0.16, 0], "twist": 26 } },
+  { "shape": "cylinder", "size": [0.09, 2.4], "color": "#e2553d" }
+] }
