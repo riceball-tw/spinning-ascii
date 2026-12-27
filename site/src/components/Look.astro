@@ -1,5 +1,5 @@
 ---
-// The theme of the site and the settings of every figure on it: a box under the header, closed until someone opens it. In the studio it is always at hand.
+// The theme of the site and the settings of every figure on it: a box under the header, closed until someone opens it, that stays in view while the page scrolls. In the studio it is always at hand.
 import { CHARSETS, GROUNDS } from '../data'
 import Choice from './Choice.astro'
 const letters: Record<string, string> = { binary: '0/1' }, inks: [string, string][] = [['#e8483a', 'red'], ['#e08a00', 'amber'], ['#22a052', 'green'], ['#3585e8', 'blue'], ['#e2509a', 'pink']]
@@ -57,9 +57,11 @@ const letters: Record<string, string> = { binary: '0/1' }, inks: [string, string
   form.onreset = () => setTimeout(() => { dial(); change({ theme: undefined, color: undefined, chars: undefined, cell: undefined, speed: undefined, bounce: undefined }) })
 
   // open or closed, and still so on the next page
-  function open(yes: boolean) { root.classList.toggle('tuning', yes); button.setAttribute('aria-expanded', String(yes)); try { sessionStorage.setItem(root.dataset.tuning!, yes ? 'yes' : 'no') } catch {} }
+  function open(yes: boolean) { root.classList.toggle('tuning', yes); root.classList.toggle('laid', yes && root.classList.contains('past')); button.setAttribute('aria-expanded', String(yes)); try { sessionStorage.setItem(root.dataset.tuning!, yes ? 'yes' : 'no') } catch {} }
   button.setAttribute('aria-expanded', String(root.classList.contains('tuning')))
-  button.onclick = () => { open(!root.classList.contains('tuning')); if (root.classList.contains('tuning')) form.scrollIntoView({ block: 'nearest' }) }
-  $('#look-close')!.onclick = () => { open(false); button.focus() }
+  button.onclick = () => { open(!root.classList.contains('tuning')); if (root.classList.contains('past')) form.querySelector<HTMLInputElement>(':checked')!.focus({ preventScroll: true }) }
+  $('#look-close')!.onclick = () => { open(false); button.focus({ preventScroll: true }) }
+  // with the header out of view, the button stays behind as a tab at the top of the window
+  new IntersectionObserver(e => { if (!root.classList.toggle('past', !e.at(-1)!.isIntersecting)) root.classList.remove('laid') }).observe($('header')!)
   new ResizeObserver(() => root.style.setProperty('--row', `${form.offsetHeight}px`)).observe(form)
 </script>

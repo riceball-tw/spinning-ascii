@@ -14,7 +14,7 @@
 [data-theme=tomato] { --soft: var(--ink); --accent: #ffd98a; --paint: #fff59e }
 
 * { box-sizing: border-box; min-width: 0; font-variant-ligatures: none } /* one character, one cell */
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; --row: 0px }
+html { -webkit-text-size-adjust: 100%; --row: 0px; --taken: 0px }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 22px/26px VT323, Rest, monospace }
 header, #look, main, footer { padding-inline: max(20px, 2.4vw, 50% - 700px) }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
@@ -69,8 +69,14 @@ header button { border: 0; background: none }
 .name { margin-left: -1ch }
 .name span { color: var(--soft) }
 header nav { display: flex; flex-wrap: wrap; gap: 0 1ch; margin-right: -1ch }
+.js header nav { padding-right: 13ch }
 header :is(a, button):hover { text-decoration: underline; text-decoration-color: var(--ink); text-decoration-thickness: 2px }
 header nav :is(a, button):not([aria-current], [aria-expanded=true], :hover) { color: var(--soft) }
+/* the way to the settings: in the header, and once that is out of view a tab at the top of the window */
+#look-open { position: absolute; top: 10px; right: calc(max(20px, 2.4vw, 50% - 700px) - 1ch) }
+.past body:not(.studio) #look-open { position: fixed; top: 0; right: max(20px, 2.4vw, 50% - 700px); z-index: 2; padding: 2px 1ch; background: var(--ground); border: 2px solid var(--line); border-top: 0 }
+.past.looked body:not(.studio) #look-open { padding-left: 2ch }
+.past.tuning body:not(.studio) #look-open { visibility: hidden }
 #look-open::after { content: ' +' / '' }
 #look-open[aria-expanded=true]::after { content: ' -' / '' }
 .looked #look-open::before { content: '*' / 'changed: '; margin-left: -1ch }
@@ -134,7 +140,7 @@ input[type=color] { width: 6ch; height: 26px; padding: 0; border: 2px solid var(
 .first { display: grid; grid-template: "title show" auto "text show" 1fr / minmax(0, 6fr) minmax(0, 5fr); gap: 0 40px }
 .first .manual { grid-area: text }
 .first h2 { margin-top: 20px }
-.show { grid-area: show; display: flex; flex-direction: column; height: clamp(290px, 100svh - 92px - var(--row), 720px); text-align: center }
+.show { grid-area: show; display: flex; flex-direction: column; height: clamp(290px, 100svh - 92px - var(--taken), 720px); text-align: center }
 #hero { flex: 1; min-height: 0; aspect-ratio: auto }
 .steps .code { margin-top: 21px }
 .steps .code:first-child { margin-top: 15px }
@@ -173,7 +179,10 @@ input[type=color] { width: 6ch; height: 26px; padding: 0; border: 2px solid var(
 /* the settings of every figure: a box with its name in the top line, that stays in view while it is open */
 #look { display: none }
 .tuning #look { display: block; background: var(--ground) }
-.tuning body:not(.studio) #look { position: sticky; top: 0; z-index: 2; padding-block: 16px 2px }
+.tuning body:not(.studio) #look { position: sticky; top: 0; z-index: 2; padding-block: 16px 2px; max-height: 60svh; overflow: hidden auto; overscroll-behavior: contain }
+/* opened from the tab, it lies over the page, which then stays exactly where it was */
+.tuning:not(.laid) { --taken: var(--row) }
+.laid body:not(.studio) #look { position: fixed; inset: 0 0 auto }
 .box { position: relative; border: 2px solid var(--line); padding: 14px 1ch 10px 2ch; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 63ch), 1fr)); gap: 0 4ch }
 .box > .title, .box > .ends { position: absolute; top: -14px; height: 26px; line-height: 26px; background: var(--ground); padding: 0 1ch }
 .box > .title { left: 1ch; color: var(--soft) }
@@ -203,7 +212,7 @@ input[type=color]::-moz-color-swatch { border: 0; border-radius: 0 }
 .dial input::-webkit-slider-thumb { appearance: none; width: 1ch; height: 26px }
 .dial input::-moz-range-thumb { width: 1ch; height: 26px; border: 0 }
 output { padding-left: 1ch; color: var(--soft) }
-.tuning main { padding-top: 20px }
+.tuning:not(.laid) main { padding-top: 20px }
 .looked .made .tile > p:not(.links) { display: none } /* what the AI chose, which no longer shows */
 .made + .made { margin-top: 56px }
 .made { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; align-items: start }
@@ -252,14 +261,17 @@ textarea { display: block; width: 100%; height: 440px; padding: 16px 2ch; border
 /* with no room beside the line, the figure stays in view while you scroll to the settings */
 @media (max-width: 1199px) and (min-height: 600px) { .tuning #stage { flex: none; height: 44svh; min-height: 0; position: sticky; top: 0; z-index: 1; background: var(--ground) } }
 
-@media (min-width: 1101px) { .tuning { scroll-padding-top: calc(var(--row) + 24px) } .tuning #contents { top: var(--row); max-height: calc(100vh - var(--row)) } }
+
+/* what a link or the keyboard goes to stops below the open settings. Said of the parts of the page and not of the window, or the page would move with every setting chosen by keyboard */
+:is(#main, #main :is([id], a, button, input, textarea)) { scroll-margin-top: 24px }
+.tuning body:not(.studio) :is(#main, #main :is([id], a, button, input, textarea)) { scroll-margin-top: calc(var(--row) + 24px) }
+@media (min-width: 1101px) { .tuning #contents { top: var(--row); max-height: calc(100vh - var(--row)) } }
 @media (max-width: 1100px) {
   .beside { grid-template-columns: minmax(0, 1fr) }
   #contents { position: static; max-height: none; columns: 2 }
   #contents div { break-inside: avoid; margin: 0; padding-bottom: 13px }
   #contents a { padding-block: 3px }
   #contents [aria-current]::before, #contents [aria-current]::after { content: none }
-  .tuning body:not(.studio) #look { position: static }
 }
 @media (max-width: 900px) {
   header nav { gap: 0 }
@@ -302,7 +314,9 @@ textarea { display: block; width: 100%; height: 440px; padding: 16px 2ch; border
   header { position: relative }
   header nav { margin-left: -1ch }
   header nav a { padding-inline: clamp(4px, (100vw - 272px) / 12, 1ch) }
-  #look-open { position: absolute; top: 10px; right: 12px }
+  header nav { flex-basis: 100% }
+  .js header nav { padding-right: 0 }
+  #look-open { right: 12px }
 }
 /* fingers need more room than a pointer */
 @media (pointer: coarse) {
@@ -310,6 +324,7 @@ textarea { display: block; width: 100%; height: 440px; padding: 16px 2ch; border
   .label { padding-block: 7px }
   .desk section .link { min-height: 40px; line-height: 40px }
   .choice, .dial { padding-block: 7px }
+  .past body:not(.studio) #look-open { padding-block: 9px }
   .dial input { inset-block: 0 }
   [name=typed] { height: 32px }
 }
