@@ -52,7 +52,7 @@ const SORTED: Record<string, string> = {
   'Useful on a page': 'padlock, key, light bulb, envelope, hourglass, server, satellite, trophy, coin, rubber duck, ghost',
   'Food and good company': 'cat, coffee machine, burger, ramen, ice cream, donut, mushroom, cactus, bonsai, guitar, dice',
   'A night out': 'jukebox, disco ball, carousel, popcorn, projector, gumball machine',
-  'Seasons and days': 'tree, snowman, pumpkin, skull, gift, cake, heart',
+  'Seasons and days': 'tree, snowman, snow globe, pumpkin, skull, gift, cake, heart',
   'Adventure': 'treasure chest, pirate ship, submarine, sword, magic lamp, volcano, tornado, camper van, campfire, castle, dinosaur',
   'Far away': 'rocket, astronaut, ufo, planet, black hole, hot air balloon, diamond, helix',
 }
@@ -67,7 +67,7 @@ export const USE: Record<string, string> = {
 export const best = 'television, cat, telephone, rocket, tree, camera, ghost, computer, burger, cassette, rubber duck, astronaut, coffee machine, donut, helix, heart, planet'.split(', ').filter(n => names.includes(n)).slice(0, names.length < 12 ? 9 : 12)
 
 /** The ones the home page shows one after another, beside its title. */
-export const loop = 'ufo, tree, rocket, cat, planet, television, ghost'.split(', ').filter(n => names.includes(n))
+export const loop = 'ufo, submarine, tree, black hole, rocket, cat, magic lamp, planet, television, ghost'.split(', ').filter(n => names.includes(n))
 
 const known = (name: string) => parse(name) as Recipe
 /** A tag, holding one frame as text for a browser without JavaScript. */

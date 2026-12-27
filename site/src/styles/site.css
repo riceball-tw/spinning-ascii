@@ -74,8 +74,8 @@ header :is(a, button):hover { text-decoration: underline; text-decoration-color:
 header nav :is(a, button):not([aria-current], [aria-expanded=true], :hover) { color: var(--soft) }
 /* the way to the settings: in the header, and once that is out of view a tab at the top of the window */
 #look-open { position: absolute; top: 10px; right: calc(max(20px, 2.4vw, 50% - 700px) - 1ch) }
-.past body:not(.studio) #look-open { position: fixed; top: 0; right: max(20px, 2.4vw, 50% - 700px); z-index: 2; padding: 2px 1ch; background: var(--ground); border: 2px solid var(--line); border-top: 0 }
-.past.looked body:not(.studio) #look-open { padding-left: 2ch }
+.past #look-open { position: fixed; top: 0; right: max(20px, 2.4vw, 50% - 700px); z-index: 2; padding: 2px 1ch; background: var(--ground); border: 2px solid var(--line); border-top: 0 }
+.past.looked #look-open { padding-left: 2ch }
 .past.tuning body:not(.studio) #look-open { visibility: hidden }
 #look-open::after { content: ' +' / '' }
 #look-open[aria-expanded=true]::after { content: ' -' / '' }
@@ -212,7 +212,7 @@ input[type=color]::-moz-color-swatch { border: 0; border-radius: 0 }
 .dial input::-webkit-slider-thumb { appearance: none; width: 1ch; height: 26px }
 .dial input::-moz-range-thumb { width: 1ch; height: 26px; border: 0 }
 output { padding-left: 1ch; color: var(--soft) }
-.tuning:not(.laid) main { padding-top: 20px }
+.tuning:not(.laid) body:not(.studio) main { padding-top: 20px }
 .looked .made .tile > p:not(.links) { display: none } /* what the AI chose, which no longer shows */
 .made + .made { margin-top: 56px }
 .made { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; align-items: start }
@@ -248,8 +248,8 @@ textarea { display: block; width: 100%; height: 440px; padding: 16px 2ch; border
 #stage #worker { left: var(--edge); right: calc(100% - var(--beside) + 3ch); width: auto }
 .over #stage { outline: 2px dashed var(--ink); outline-offset: -10px }
 .over #stage::after { content: 'drop the picture'; position: absolute; inset: 0; display: grid; place-items: center }
-.desk { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 5ch; align-items: end; padding-inline: max(20px, 2.4vw, 50% - 700px) }
-.studio #look { padding: 0 }
+.desk { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 5ch; align-items: start; padding-inline: max(20px, 2.4vw, 50% - 700px) }
+.studio #look { padding: 0; scroll-margin-bottom: 18px }
 .prompt { position: relative; display: flex; align-items: baseline; gap: 1ch; font-size: 44px; line-height: 48px; cursor: text }
 #say { flex: 1; height: 48px; padding: 0; border: 0; background: none; outline: 0; caret-color: var(--ink); caret-shape: block }
 #say::placeholder, #change::placeholder { color: var(--soft); opacity: 1 }
@@ -275,9 +275,14 @@ textarea { display: block; width: 100%; height: 440px; padding: 16px 2ch; border
 .file input { position: absolute; width: 1px; height: 1px; opacity: 0 }
 .file:focus-within { outline: 2px solid var(--ink); outline-offset: 3px }
 .desk section .choices { align-items: center }
-@media (min-width: 1200px) { .tuning .desk { grid-template-columns: minmax(0, 1fr) 68ch } }
-/* with no room beside the line, the figure stays in view while you scroll to the settings */
-@media (max-width: 1199px) and (min-height: 600px) { .tuning #stage { flex: none; height: 44svh; min-height: 0; position: sticky; top: 0; z-index: 1; background: var(--ground) } }
+/* the top line of the settings runs level with the line to type on, however long the list under that gets */
+@media (min-width: 1200px) { .tuning .desk { grid-template-columns: minmax(0, 1fr) 68ch } .studio #look { margin-top: 24px } }
+/* with no room beside the line, the settings open right under the figure, which stays in view while you scroll */
+@media (max-width: 1199px) { .studio #look { order: -1 } }
+@media (max-width: 1199px) and (min-height: 600px) {
+  .tuning #stage { flex: none; height: 44svh; min-height: 0; position: sticky; top: 0; z-index: 1; background: var(--ground) }
+  .tuning #main .desk :is(button, input) { scroll-margin-top: calc(44svh + 14px) }
+}
 
 
 /* what a link or the keyboard goes to stops below the open settings. Said of the parts of the page and not of the window, or the page would move with every setting chosen by keyboard */
@@ -353,7 +358,7 @@ textarea { display: block; width: 100%; height: 440px; padding: 16px 2ch; border
   .label { padding-block: 7px }
   .desk section .link { min-height: 40px; line-height: 40px }
   .choice, .dial { padding-block: 7px }
-  .past body:not(.studio) #look-open { padding-block: 9px }
+  .past #look-open { padding-block: 9px }
   .dial input { inset-block: 0 }
   [name=typed] { height: 32px }
 }

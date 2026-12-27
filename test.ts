@@ -82,11 +82,16 @@ test('sparks stream up, fall when told to, keep to their cone and wear their col
   assert.match(why({ count: 1.5 }), /"count" must be/); assert.match(why({ chars: ' ' }), /"chars" must be/); assert.match(why({ size: [1, 1] }), /sparks needs "size"/); assert.match(why({ count: 400, repeat: { around: 20 } }), /4000/); assert.match(why({}), /something solid/)
 })
 
+test('what is inside glass shows, and glass keeps a rim', () => {
+  const inside = { shape: 'ball', size: .4, color: '#ff0000' }, seen = (more: object) => { const c = build({ k: 'scene', parts: [inside, { shape: 'ball', size: 1, color: '#0000ff', ...more }] } as Recipe), s = new Stage(80, 40).render(c, { ...GROUNDS.coal, yaw: .7, t: 0 }); let red = 0, blue = 0; for (const i of s.id) if (i >= 0) c.rgb[i * 3] ? red++ : blue++; return [red, blue] }
+  const [hidden, solid] = seen({}), [red, rim] = seen({ material: 'glass' }); assert.equal(hidden, 0); assert.ok(red > 500 && rim > 200 && rim < solid / 3, String([red, rim, solid]))
+})
+
 test('metal gleams more than matt, and a part has one known material', () => {
   const gleam = (more: object) => { const s = draw({ k: 'scene', parts: [{ shape: 'cylinder', size: [.6, 2], color: '#c0c0c0', ...more }] } as Recipe); let lit = 0, all = 0; for (let o = 0; o < s.id.length; o++) if (s.id[o] >= 0) { all++; if (s.lum[o] > .95) lit++ } return lit / all }
   assert.ok(gleam({ material: 'metal' }) > .05 && gleam({ material: 'metal' }) > 2 * gleam({}), `${gleam({ material: 'metal' })} and ${gleam({})}`)
   const why = (more: object) => check({ parts: [{ shape: 'ball', size: 1, ...more }] })[0]
-  assert.match(why({ material: 'wood' }), /"material" must be "metal"/); assert.match(why({ material: 'toString' }), /"material" must be/); assert.match(why({ material: 'metal', glow: 1 }), /a light has no "material"/); assert.equal(why({ material: 'metal', glow: 0 }), undefined)
+  assert.match(why({ material: 'wood' }), /"material" must be "glass" or "metal"/); assert.match(why({ material: 'toString' }), /"material" must be/); assert.match(why({ material: 'metal', glow: 1 }), /a light has no "material"/); assert.equal(why({ material: 'glass', glow: 0 }), undefined)
 })
 
 test('what is loose goes out before the edge, and the figure itself is left alone', () => {

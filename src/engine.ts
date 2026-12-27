@@ -314,7 +314,7 @@ const PARTS: { [K in Shape['shape']]: Kind<Extract<Shape, { shape: K }>> } = {
   sparks: { needs: { size: [v => isVec(3)(v) && v[0] >= 0 && v[1] >= 0 && v[2] > 0, '[bottom radius, top radius, height]'] }, reach: p => PARTS.cone.reach({ ...p, shape: 'cone' }) },
 }
 // How a material is written where a point keeps its glow, which it cannot have as well.
-const METAL = -1, MADE_OF: Record<string, number> = { metal: METAL }
+const GLASS = -1, METAL = -2, MADE_OF: Record<string, number> = { glass: GLASS, metal: METAL }
 const kindOf = (p: Shape) => PARTS[p.shape] as Kind<Shape>
 const AXES = ['x', 'y', 'z']
 
@@ -617,6 +617,8 @@ function plot({ W, H, depth, id, lum }: Stage, c: Cloud, from: Cloud | null, gro
       x = mix(from.pos[s], x, q) + nx * f; y = mix(from.pos[s + 1], y, q) + ny * f; z = mix(from.pos[s + 2], z, q) + nz * f }
     else if (mz < -.05 && g <= 0) continue
     const a1 = nx * cy + nz * sy
+    // Of glass, only the rim is seen and a curved glint at the upper left. What is inside shows through the rest.
+    if (g === GLASS && mz > .3 && (mz < .5 || mz > .62 || a1 > -.35 || ny * cp - a2 * sp < .3)) continue
     let u = x * cy + z * sy, w = -x * sy + z * cy, v = y * cp - w * sp; w = y * sp + w * cp
     let f = FAR / (FAR - w) * scale, X0 = ox + u * f, Y0 = oy - v * f
     if (pull > .01) { const dx = X0 - X, dy = Y0 - Y, e = dx * dx + dy * dy
@@ -633,8 +635,9 @@ function plot({ W, H, depth, id, lum }: Stage, c: Cloud, from: Cloud | null, gro
       const my = ny * cp - a2 * sp, h = a1 * hx + my * hy + mz * hz, edge = mz > 0 ? 1 - mz : 1; let d = a1 * lx + my * ly + mz * lz, h8 = 0
       if (d < 0) d = 0; if (h > 0) { h8 = h * h; h8 *= h8; h8 *= h8 }
       l = (.14 + .78 * d + .38 * h8 * h8 * h8 + .16 * edge * edge * edge) * (.86 + .14 * w / rx) + away * 1.4
+      if (g === GLASS) { if (l < .6) l = .6 }
       // Metal mirrors what is around it: a bright band, a dark one, and light from below at the far edge. They stay where they are while it turns under them.
-      if (g === METAL) { const q = my * .8 - a1 * .6; let up = 1 - Math.abs(q - .36) * 4.5, down = 1 - Math.abs(q + .44) * 4.5, low = 1 - Math.abs(q + .74) * 5; if (up < 0) up = 0; if (down < 0) down = 0; if (low < 0) low = 0
+      else if (g === METAL) { const q = my * .8 - a1 * .6; let up = 1 - Math.abs(q - .36) * 4.5, down = 1 - Math.abs(q + .44) * 4.5, low = 1 - Math.abs(q + .74) * 5; if (up < 0) up = 0; if (down < 0) down = 0; if (low < 0) low = 0
         l = (.62 + .6 * up - .44 * down + .3 * low) * (.9 + .1 * w / rx) + away * 1.4 }
     }
     let o = y0 * W + x0
