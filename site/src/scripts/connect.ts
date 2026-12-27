@@ -7,4 +7,4 @@ channel.postMessage({ code: came.get('code'), state: came.get('state') } satisfi
 channel.close()
 window.close()
 // some browsers do not let a page close a window that has been elsewhere
-document.getElementById('said')!.textContent = 'Done. You can close this window and go back to the studio.'
+const said = document.getElementById('said')!; said.textContent = said.dataset.done!

@@ -1,7 +1,11 @@
 ---
 import { format, madeText, ownText, sound } from '../data'
+import { useNames } from '../i18n/names'
+import { getLangFromUrl, useTranslations } from '../i18n/utils'
 import { lay } from '../scripts/lay'
 import Frame from './Frame.astro'
+
+const lang = getLangFromUrl(Astro.url), t = useTranslations(lang), named = useNames(lang)
 
 // Written by hand, so that the first figure anyone meets is a short one.
 const mug = `{ "name": "mug", "ground": "coal", "tilt": 26, "parts": [
@@ -14,10 +18,10 @@ const starts = { mug, 'desk lamp': format.split('```json\n')[1].split('\n```')[0
 const list = Object.entries(starts).map(([name, json]) => [name, JSON.stringify(sound(json))])
 ---
 <div class="editor">
-  <noscript><p class="note">The editor needs JavaScript. The rest of this page does not.</p></noscript>
-  <p class="from js-only"><label>Start from <select id="start">{list.map(([name, json]) => <option value={json}>{name}</option>)}</select></label></p>
+  <noscript><p class="note">{t('editor.noscript')}</p></noscript>
+  <p class="from js-only"><label>{t('editor.start')} <select id="start">{list.map(([name, json]) => <option value={json}>{named(name)}</option>)}</select></label></p>
   <div class="panes">
-    <Frame title="figure.json" what="the figure"><textarea id="json" aria-label="Figure JSON" aria-describedby="verdict" spellcheck="false" autocapitalize="off">{lay(JSON.parse(mug), 54)}</textarea></Frame>
+    <Frame title="figure.json" what={t('code.figure')}><textarea id="json" aria-label={t('editor.json')} aria-describedby="verdict" spellcheck="false" autocapitalize="off">{lay(JSON.parse(mug), 54)}</textarea></Frame>
     <spinning-ascii id="made" figure={mug}></spinning-ascii>
   </div>
   <p id="verdict" role="status"></p>
@@ -28,13 +32,14 @@ const list = Object.entries(starts).map(([name, json]) => [name, JSON.stringify(
   import type { SpinningAsciiElement } from 'spinning-ascii/tag'
   import { $ } from '../scripts/dom'
   import { lay } from '../scripts/lay'
+  import { many, t } from '../scripts/words'
 
   // the figure follows its JSON
   const json = $<HTMLTextAreaElement>('#json')!, made = $<SpinningAsciiElement>('#made')!, verdict = $('#verdict')!, start = $<HTMLSelectElement>('#start')!
   function read() {
-    let figure, bad: string[]; try { figure = JSON.parse(json.value); bad = check(figure) } catch (e) { bad = [`The JSON is broken: ${(e as Error).message}`] }
-    verdict.classList.toggle('bad', !!bad.length); verdict.textContent = bad.length ? bad.join('\n') : `It builds: ${figure.parts.length} part${figure.parts.length === 1 ? '' : 's'}.`
-    if (!bad.length) { made.figure = figure; made.setAttribute('label', `${figure.name || 'Your figure'}, spinning`) }
+    let figure, bad: string[]; try { figure = JSON.parse(json.value); bad = check(figure) } catch (e) { bad = [t('live.broken', { error: (e as Error).message })] }
+    verdict.classList.toggle('bad', !!bad.length); verdict.textContent = bad.length ? bad.join('\n') : many('live.builds', figure.parts.length)
+    if (!bad.length) { made.figure = figure; made.setAttribute('label', t('live.spinning', { name: figure.name || t('live.yours') })) }
   }
   let wait = 0; json.oninput = () => { clearTimeout(wait); wait = window.setTimeout(read, 250) }
   // the letters are all as wide as each other, so what fits on a line can be counted

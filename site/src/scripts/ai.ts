@@ -1,6 +1,7 @@
 // An AI for a page that has no server of its own. The visitor signs in to OpenRouter in a second window, and it gives this page a key to their own account.
 // The key can spend their money. So it is held in this one variable and nowhere else, not in storage, an address or a log: leaving the page forgets it, and it ends by itself after a day.
-import { url } from '../url'
+import { getLangFromUrl, useTranslatedPath } from '../i18n/path'
+import { t } from './words'
 
 type Talk = { role: string; content: string }[]
 /** An answer as far as it goes, and what the AI is thinking, if it lets that be seen. */
@@ -33,12 +34,12 @@ const text64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replac
 
 /** Opens the sign-in and waits for it. To be called in the moment of a click, or the browser will not open a window. */
 export async function signIn(signal: AbortSignal) {
-  const beside = window.open('about:blank', '_blank', 'popup,width=540,height=780'); if (!beside) throw new Trouble('The browser would not open the window to sign in. Allow it for this page, or copy the prompt instead.')
+  const beside = window.open('about:blank', '_blank', 'popup,width=540,height=780'); if (!beside) throw new Trouble(t('studio.ai.noWindow'))
   const secret = random(), state = random(), channel = new BroadcastChannel(CHANNEL)
   try {
     const came = new Promise<string>((done, fail) => {
       channel.onmessage = ({ data }: MessageEvent<Came>) => {
-        if (!data.code) return fail(new Trouble('The sign-in was turned down, so nothing was asked.')) // a refusal comes back without the state
+        if (!data.code) return fail(new Trouble(t('studio.ai.refused'))) // a refusal comes back without the state
         if (data.state === state) done(data.code) // or it belongs to a studio in another tab
       }
       signal.addEventListener('abort', () => fail(signal.reason), { once: true })
@@ -46,20 +47,20 @@ export async function signIn(signal: AbortSignal) {
     came.catch(() => {}) // stopped before anybody waits for it
     const challenge = text64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))))
     // the limit and the day are what the form there starts with, and the visitor can change them
-    beside.location.href = `${HOME}/auth?${new URLSearchParams({ callback_url: new URL(url('/connect/'), location.href).href, code_challenge: challenge, code_challenge_method: 'S256', state, key_label: 'Spinning ASCII studio', limit: '2', expiration: '1-day' })}`
+    beside.location.href = `${HOME}/auth?${new URLSearchParams({ callback_url: new URL(useTranslatedPath(getLangFromUrl(new URL(location.href)))('/connect/'), location.href).href, code_challenge: challenge, code_challenge_method: 'S256', state, key_label: 'Spinning ASCII studio', limit: '2', expiration: '1-day' })}`
     const code = await came
     const r = await fetch(`${HOME}/api/v1/auth/keys`, { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, code_verifier: secret, code_challenge_method: 'S256' }) })
-    const got = r.ok ? (await r.json()).key : ''; if (typeof got !== 'string' || !got) throw new Trouble('OpenRouter did not accept the sign-in. Try again.')
+    const got = r.ok ? (await r.json()).key : ''; if (typeof got !== 'string' || !got) throw new Trouble(t('studio.ai.notAccepted'))
     key = got
   } finally { channel.close(); beside.close() }
 }
 
 type Fault = { code?: number | string; message?: string }
 function trouble(status: number, fault?: Fault) {
-  if (status === 401) { key = ''; return new Trouble('The sign-in has ended. Press the button again to renew it.') }
-  if (status === 402) return new Trouble('Your OpenRouter credit, or the limit you gave this page, does not cover this. Choose “free”, or add credit there.')
-  if (status === 429) return new Trouble('That AI is busy, or you have used up what is free for today. Try again in a while, or choose another.')
-  return new Trouble(`OpenRouter could not do it${fault?.message ? `: ${String(fault.message).slice(0, 200)}` : '. Try again, or choose another AI.'}`)
+  if (status === 401) { key = ''; return new Trouble(t('studio.ai.ended')) }
+  if (status === 402) return new Trouble(t('studio.ai.credit'))
+  if (status === 429) return new Trouble(t('studio.ai.busy'))
+  return new Trouble(fault?.message ? t('studio.ai.failedWhy', { why: String(fault.message).slice(0, 200) }) : t('studio.ai.failed'))
 }
 
 export const ask = (model: Model): Ask => async (talk, { signal, onText }) => {
@@ -77,7 +78,7 @@ export const ask = (model: Model): Ask => async (talk, { signal, onText }) => {
       if (content || reasoning) onText({ text: text += content ?? '', thought: thought += reasoning ?? '' })
     }
   }
-  if (end === 'length') throw new Trouble('The answer was too long and was cut off. Try again, or describe it more simply.')
-  if (end === 'content_filter') throw new Trouble('That AI would not draw this. Try other words, or another AI.')
+  if (end === 'length') throw new Trouble(t('studio.ai.tooLong'))
+  if (end === 'content_filter') throw new Trouble(t('studio.ai.wouldNot'))
   return { text, cost }
 }

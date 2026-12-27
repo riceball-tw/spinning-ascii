@@ -1,37 +1,42 @@
 ---
 // The theme of the site and the settings of every figure on it: a box under the header, closed until someone opens it, that stays in view while the page scrolls. In the studio it stands beside the line to type on, or under the figure where there is no room for that.
 import { CHARSETS, GROUNDS } from '../data'
+import { useNames } from '../i18n/names'
+import { getLangFromUrl, useTranslations } from '../i18n/utils'
 import Choice from './Choice.astro'
-const letters: Record<string, string> = { binary: '0/1' }, inks: [string, string][] = [['#e8483a', 'red'], ['#e08a00', 'amber'], ['#22a052', 'green'], ['#3585e8', 'blue'], ['#e2509a', 'pink']]
+
+const lang = getLangFromUrl(Astro.url), t = useTranslations(lang), named = useNames(lang)
+const letters: Record<string, string> = { binary: '0/1' }, inks: [string, string][] = [['#e8483a', named('red')], ['#e08a00', named('amber')], ['#22a052', named('green')], ['#3585e8', named('blue')], ['#e2509a', named('pink')]]
 ---
-<form id="look" aria-label="Settings for the whole site">
+<form id="look" aria-label={t('look.label')}>
   <div class="box">
-    <span class="title" aria-hidden="true">Settings</span>
-    <span class="ends"><button type="reset" class="link">reset</button><button type="button" class="link" id="look-close" aria-label="close the settings">close</button></span>
-    <Choice name="theme" label="Theme" of={[['', 'auto'], ...Object.keys(GROUNDS).map((g): [string, string] => [g, g])]} />
-    <Choice name="tones" label="Colours" of={[['', 'own'], ['currentColor', 'text'], ...inks, ['other', 'other']]}><input type="color" name="color" value="#8f6bff" aria-label="The other colour" /></Choice>
-    <Choice name="chars" label="Letters" of={[...Object.keys(CHARSETS).map((k): [string, string] => [k === 'all' ? '' : k, letters[k] ?? k]), ['own', 'own']]}><input name="typed" value=".:+#@" maxlength="40" aria-label="Your own letters" autocomplete="off" autocapitalize="off" spellcheck="false" /></Choice>
-    <Choice name="cell" label="Size" of={[['', 'auto'], ['4', 'fine'], ['9', 'big'], ['14', 'huge']]} />
+    <span class="title" aria-hidden="true">{t('look.title')}</span>
+    <span class="ends"><button type="reset" class="link">{t('look.reset')}</button><button type="button" class="link" id="look-close" aria-label={t('look.closeLabel')}>{t('look.close')}</button></span>
+    <Choice name="theme" label={t('look.theme')} of={[['', t('look.auto')], ...Object.keys(GROUNDS).map((g): [string, string] => [g, named(g)])]} />
+    <Choice name="tones" label={t('look.colours')} of={[['', t('look.own')], ['currentColor', t('look.text')], ...inks, ['other', t('look.other')]]}><input type="color" name="color" value="#8f6bff" aria-label={t('look.otherLabel')} /></Choice>
+    <Choice name="chars" label={t('look.letters')} of={[...Object.keys(CHARSETS).map((k): [string, string] => [k === 'all' ? '' : k, letters[k] ?? named(k)]), ['own', t('look.yours')]]}><input name="typed" value=".:+#@" maxlength="40" aria-label={t('look.typed')} autocomplete="off" autocapitalize="off" spellcheck="false" /></Choice>
+    <Choice name="cell" label={t('look.size')} of={[['', t('look.auto')], ['4', t('look.fine')], ['9', t('look.big')], ['14', t('look.huge')]]} />
     <div class="field">
-      <label class="label" for="look-speed">Speed</label>
+      <label class="label" for="look-speed">{t('look.speed')}</label>
       <span class="choices"><span class="dial"><span aria-hidden="true"></span><input type="range" id="look-speed" name="speed" min="-3" max="3" step=".5" value="1" /></span><output for="look-speed"></output></span>
     </div>
-    <Choice name="bounce" label="Bounce" of={[['', 'off'], ['on', 'on']]} />
+    <Choice name="bounce" label={t('look.bounce')} of={[['', t('look.off')], ['on', t('look.on')]]} />
   </div>
 </form>
 
 <script>
   import { $ } from '../scripts/dom'
   import { change, look } from '../scripts/look'
+  import { t } from '../scripts/words'
 
   const root = document.documentElement, form = $<HTMLFormElement>('#look')!, button = $('#look-open')!, at = (name: string) => form.elements.namedItem(name) as HTMLInputElement
-  const speeds: Record<string, string> = { 0: 'still', 1: 'normal' }
+  const speeds: Record<string, string> = { 0: t('live.still'), 1: t('live.normal') }
 
   // <------|-#---->: the slider is drawn in characters, one for each step, and the real one lies over it unseen
   function dial() {
     const speed = at('speed'), v = +speed.value, steps = Array.from({ length: 13 }, (_, i) => i === (v + 3) * 2 ? '#' : i === 6 ? '|' : '-')
     $('.dial span', form)!.textContent = `<${steps.join('')}>`; $('output', form)!.textContent = speeds[v] ?? String(v)
-    speed.setAttribute('aria-valuetext', speeds[v] ?? (v < 0 ? `${-v}, backwards` : String(v)))
+    speed.setAttribute('aria-valuetext', speeds[v] ?? (v < 0 ? t('live.backwards', { speed: -v }) : String(v)))
   }
   // shows the look as it is: chosen on an earlier page, or come with a link
   function fill() {

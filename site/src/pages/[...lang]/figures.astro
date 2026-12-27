@@ -1,0 +1,54 @@
+---
+import Head from '../../components/Head.astro'
+import Link from '../../components/Link.astro'
+import Snippet from '../../components/Snippet.astro'
+import Tile from '../../components/Tile.astro'
+import { cap, extra, groups, inWords, MADE, names, REPO, size, slug, USE } from '../../data'
+import { useNames } from '../../i18n/names'
+import type { LanguageKey } from '../../i18n/ui'
+import { everyLanguage, getLangFromUrl, useTranslations } from '../../i18n/utils'
+import Page from '../../layouts/Page.astro'
+
+export const getStaticPaths = everyLanguage
+const lang = getLangFromUrl(Astro.url), t = useTranslations(lang), named = useNames(lang)
+const SAID: Record<LanguageKey, Record<'inside' | 'studio' | 'json' | 'typed' | 'words' | 'wordsNote' | 'emoji' | 'emojiNote' | 'numbers' | 'numbersNote' | 'made' | 'prompt', string>> = {
+  en: { inside: 'Built in', studio: 'Open in the studio', json: 'Its JSON', typed: 'Words, emoji and numbers', words: 'Words', wordsNote: 'Any words, in any script.', emoji: 'Emoji', emojiNote: 'In their own colours.', numbers: 'Numbers', numbersNote: 'One pillar for each, with its label.', made: 'Made with one prompt', prompt: 'The prompt' },
+  'zh-tw': { inside: '內建', studio: '在工作室打開', json: '它的 JSON', typed: '文字、emoji 與數字', words: '文字', wordsNote: '任何文字，任何語言。', emoji: 'Emoji', emojiNote: '用它們自己的顏色。', numbers: '數字', numbersNote: '每個數字一根柱子，附上標籤。', made: '一句提示詞做出來的', prompt: '提示詞' },
+}
+const said = SAID[lang]
+---
+<Page page="figures" description={t('figures.description')}>
+  <Head banner="Figures" title={t('nav.figures')}>{{
+    en: <>{cap(inWords(names.length))} are built in, and the same tag spins words, emoji and numbers.<span class="js-only"> Change the settings and every figure changes, and so does its tag, ready to copy.</span></>,
+    'zh-tw': <>內建 {names.length} 個圖形，同一個標籤也能轉文字、emoji 和數字。<span class="js-only">改變設定，所有圖形都會跟著變，標籤也會同步更新，隨時可以複製。</span></>,
+  }[lang]}</Head>
+  <section aria-labelledby="presets">
+    <h2 id="presets">{said.inside}</h2>
+    <dl class="index">{groups.map(([group, list]) => <><dt>{named(group)}</dt><dd>{list.map(n => <>{' '}<a href={`#${slug(n)}`}>{named(n)}</a></>)}</dd></>)}</dl>
+    {groups.map(([group, list]) => <h3>{named(group)}</h3><div class="grid" data-follow>
+      {list.map(n => <Tile figure={n} id={slug(n)} note={USE[n] && named(USE[n])} level="h4"><Link href={`/studio/#${encodeURIComponent(n)}`}>{said.studio}</Link>{extra.includes(n) && <a href={`${REPO}/blob/main/figures/${slug(n)}.json`}>{said.json}</a>}</Tile>)}
+    </div>)}
+    <p class="note">{{
+      en: <>Every tag on this page works with one file, <Link href="/spinning-ascii.js" download>spinning-ascii.js</Link> ({size} KB gzipped). Save it with your site’s files and load it once: <Link href="/docs/#plain-html">how to do that</Link>.</>,
+      'zh-tw': <>本頁所有標籤都只需要一個檔案：<Link href="/spinning-ascii.js" download>spinning-ascii.js</Link>（gzip 後 {size} KB）。把它和你的網站檔案放在一起，載入一次即可：<Link href="/docs/#plain-html">看怎麼做</Link>。</>,
+    }[lang]}</p>
+  </section>
+
+  <section aria-labelledby="typed">
+    <h2 id="typed">{said.typed}</h2>
+    <div class="grid" data-follow>
+      <Tile figure={t('studio.hello')} title={said.words} note={said.wordsNote} />
+      <Tile figure="🎄" title={said.emoji} note={said.emojiNote} />
+      <Tile figure={t('studio.numbers')} title={said.numbers} note={said.numbersNote} />
+    </div>
+  </section>
+
+  <section aria-labelledby="made">
+    <h2 id="made">{said.made}</h2>
+    <p>{{
+      en: <>Each of these prompts was given, once, to an AI that had the skill and a test site for boat tours to work on. The figures are as the AI left them, until you change the settings. <Link href="/docs/#quick-start">Make your own.</Link></>,
+      'zh-tw': <>每一句提示詞都只給 AI 一次。它有這個 skill，還有一個遊船行程的測試網站可以修改。提示詞是英文原文，圖形也保持 AI 交出來的樣子，直到你改變設定。<Link href="/docs/#quick-start">做一個自己的。</Link></>,
+    }[lang]}</p>
+    {MADE.map((m, i) => <div class="made"><Snippet code={m.prompt} title={said.prompt} what={t('code.promptNumber', { number: i + 1 })} /><div class="grid" data-follow>{m.show.map(s => <Tile figure={s.name} look={s.look} note={named(s.note)}><Link href={`/made/${slug(s.name)}.json`}>{said.json}</Link></Tile>)}</div></div>)}
+  </section>
+</Page>

@@ -18,7 +18,7 @@ const scripts = [...page.matchAll(/<script type="module"(?: src="([^"]+)")?>([\s
 page = page.replace(/<script type="module"[^>]*>[\s\S]*?<\/script>/g, '')
 const styles = [...page.matchAll(/<link rel="stylesheet" href="([^"]+)"[^>]*>/g)].map(m => `@import ${JSON.stringify(m[1])};`)
 page = page.replace(/<link rel="stylesheet"[^>]*>/g, '')
-take('typeface', /<link rel="preload"([^>]*)>/g); take('icon', /<link rel="icon"([^>]*)>/g); take('address', /<link rel="canonical"([^>]*)>/g)
+take('typeface', /<link rel="preload"([^>]*)>/g); take('icon', /<link rel="icon"([^>]*)>/g); take('address', /<link rel="canonical"([^>]*)>/g); take('other languages', /<link rel="alternate"([^>]*)>/g, 9); take('ways to them', /(<a class="language"[^>]*>[^<]*<\/a>\s*)/g, 8)
 // there is no site around this copy: the ways out lead to the source, and links to share lead to the studio on the site
 take('pages', /(<a href="\/spinning-ascii\/[^"]*"(?: aria-current="page")?>(?:Home|Docs|Figures|Make|Studio)<\/a>\s*)/g, 5)
 page = page.replace(`<a href="${BASE}" class="name">`, `<a href="${REPO}" class="name">`).replace('<html lang="en">', `<html lang="en" data-home="${HOME}studio/">`)

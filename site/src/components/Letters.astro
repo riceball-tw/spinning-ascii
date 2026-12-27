@@ -1,8 +1,16 @@
 ---
 import { CHARSETS } from '../data'
+import type { LanguageKey } from '../i18n/ui'
+import { getLangFromUrl } from '../i18n/utils'
 import Tile from './Tile.astro'
+
+const SAID: Record<LanguageKey, { draws: string; all: string; own: string; note: string }> = {
+  en: { draws: 'Draws with', all: 'Every printable character, matched by its own shape. The default.', own: 'your own', note: 'Any characters you type. A mix of light and heavy ones works best.' },
+  'zh-tw': { draws: '用這些字元繪製：', all: '所有可印出的字元，依各自的形狀配對。這是預設值。', own: '自訂', note: '你輸入的任何字元。筆畫輕重混搭，效果最好。' },
+}
+const said = SAID[getLangFromUrl(Astro.url)]
 ---
 <div class="grid">
-  {Object.entries(CHARSETS).map(([name, set]) => <Tile figure="coffee machine" look={{ chars: name }} title={name}><p slot="note">{set ? <>Draws with <code>{set.trim()}</code></> : 'Every printable character, matched by its own shape. The default.'}</p></Tile>)}
-  <Tile figure="coffee machine" look={{ chars: 'HOT COFFEE' }} title="your own" note="Any characters you type. A mix of light and heavy ones works best." />
+  {Object.entries(CHARSETS).map(([name, set]) => <Tile figure="coffee machine" look={{ chars: name }} title={name}><p slot="note">{set ? <>{said.draws} <code>{set.trim()}</code></> : said.all}</p></Tile>)}
+  <Tile figure="coffee machine" look={{ chars: 'HOT COFFEE' }} title={said.own} note={said.note} />
 </div>

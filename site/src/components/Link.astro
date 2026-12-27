@@ -1,7 +1,7 @@
 ---
 import type { HTMLAttributes } from 'astro/types'
-import { url } from '../url'
+import { getLangFromUrl, useTranslatedPath } from '../i18n/utils'
 type Props = HTMLAttributes<'a'> & { href: string }
-const { href, ...rest } = Astro.props
+const { href, ...rest } = Astro.props, to = useTranslatedPath(getLangFromUrl(Astro.url))
 ---
-<a href={url(href)} {...rest}><slot /></a>
+<a href={to(href)} {...rest}><slot /></a>

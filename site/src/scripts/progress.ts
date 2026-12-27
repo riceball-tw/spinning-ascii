@@ -4,6 +4,7 @@ import type { FigureData } from 'spinning-ascii'
 import type { SpinningAsciiElement } from 'spinning-ascii/tag'
 import type { Said } from './ai'
 import { $ } from './dom'
+import { many, t as said } from './words'
 
 // The one who does the work: the library's own computer, with questions rising from it while it thinks, and code flying out of its screen while it builds.
 const computer = parse('computer') as unknown as { parts: object[] }, holding = (sparks: object) => { const { k, ...figure } = computer as { k?: string; parts: object[] }; return { ...figure, parts: [...figure.parts, { shape: 'sparks', ...sparks }] } as unknown as FigureData }
@@ -23,10 +24,12 @@ export function soFar(text: string): FigureData | null {
   const p = end ? parse(`${text.slice(from, end)}]}`) : null; if (p?.k !== 'scene') return null
   const { k, ...figure } = p; return { ...figure, front: false } as FigureData // without a front it keeps turning evenly while it grows
 }
+/** How much room a text takes: a Chinese character is as wide as two letters. */
+const wide = (s: string) => s.length + (s.match(/[\u2e80-\u9fff\uff00-\uffef]/g)?.length ?? 0)
 /** The last whole sentence of what an AI is thinking, without the pieces of JSON in between. */
 export function lately(thought: string) {
-  const all = thought.slice(-900).match(/[^\n]+?(?:[.!?](?=\s)|\n)/g) ?? []; if (thought.length > 900) all.shift() // cut in the middle
-  return all.map(s => s.replace(/[*#`_]/g, '').replace(/^\s*(?:[-•]|\d+[.)])\s+/, '').trim()).filter(s => s.length > 14 && !/[{}[\]]/.test(s)).at(-1) ?? ''
+  const all = thought.slice(-900).match(/[^\n]+?(?:[.!?](?=\s)|[。！？]|\n)/g) ?? []; if (thought.length > 900) all.shift() // cut in the middle
+  return all.map(s => s.replace(/[*#`_]/g, '').replace(/^\s*(?:[-•]|\d+[.)])\s+/, '').trim()).filter(s => wide(s) > 14 && !/[{}[\]]/.test(s)).at(-1) ?? ''
 }
 
 const WIDE = 18, still = matchMedia('(prefers-reduced-motion: reduce)')
@@ -34,19 +37,19 @@ const WIDE = 18, still = matchMedia('(prefers-reduced-motion: reduce)')
 const bar = (tick: number) => { const room = WIDE - 3, at = still.matches ? room >> 1 : room - Math.abs(tick % (2 * room) - room); return `[${' '.repeat(at)}<=>${' '.repeat(room - at)}]` }
 
 /** A sentence that fits in the bubble. */
-const short = (s: string) => s.length > 150 ? `${s.slice(0, 147).replace(/\s+\S*$/, '')}...` : s
+const short = (s: string) => { if (wide(s) <= 150) return s; let end = s.length; while (wide(s.slice(0, end)) > 147) end--; return `${s.slice(0, end).replace(/\s+[\x21-\x7e]*$/, '')}...` }
 
 /** Watches one request, and shows it on the stage: a computer, and what it has to say in a bubble. `tell` says the few things that matter, also to a screen reader; the rest only moves. */
 export function watch(who: string, about: string, stage: SpinningAsciiElement, tell: (t: string) => void) {
   const box = stage.parentElement!, ask = $('#ask')!, row = $('#working')!, words = $('#thought')!, name = $('#bubble .title')!, worker = document.createElement('spinning-ascii') as SpinningAsciiElement
-  const began = performance.now(); let now: Said = { text: '' }, tick = 0, phase = '', heard = began, shown = 0, built = 0, first = `Asking ${who}...`, line = `${short(about)}? Let me think`, typed = 0, full = 0, minded = false
+  const began = performance.now(); let now: Said = { text: '' }, tick = 0, phase = '', heard = began, shown = 0, built = 0, first = said('studio.at.asking', { who }), line = said('studio.at.think', { about: short(about) }), typed = 0, full = 0, minded = false
   const say = (t: string) => { if (t !== phase) tell(phase = t) }
   const step = () => {
     const t = performance.now(), s = Math.floor((t - began) / 1000), count = (now.text.match(/"shape"/g) ?? []).length, opening = !now.thought && !count
     row.textContent = `${bar(tick++)} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-    if (count) say(`${who} is building it, part by part.`)
-    else if (now.thought) say(t - began > 45_000 ? `${who} is still thinking about the shape. You can leave this open and come back.` : `${who} is thinking about the shape.`)
-    else say(t - heard > 12_000 ? `Nothing back from ${who} yet. It may be busy, or thinking without showing it.` : first)
+    if (count) say(said('studio.at.building', { who }))
+    else if (now.thought) say(said(t - began > 45_000 ? 'studio.at.stillThinking' : 'studio.at.thinking', { who }))
+    else say(t - heard > 12_000 ? said('studio.at.nothing', { who }) : first)
     // it types what it thinks, and leaves each sentence standing long enough to be read
     if (typed < line.length) { typed = still.matches ? line.length : typed + 4; full = t }
     else if (t - full > (minded ? 1700 : 600)) { const next = short(lately(now.thought ?? '')); if (next && next !== line) { line = next; typed = 0; minded = true } }
@@ -55,7 +58,7 @@ export function watch(who: string, about: string, stage: SpinningAsciiElement, t
       const f = soFar(now.text), n = f?.parts.length ?? 0
       if (f && n > built) { if (!built) worker.figure = BUILDS; built = n; shown = t; stage.figure = f; box.classList.add('building') }
     }
-    name.textContent = built ? `${count} part${count === 1 ? '' : 's'}` : who.replace('The ', '')
+    name.textContent = built ? many('studio.at.parts', count) : who.replace('The ', '')
     // it turns a little to and fro, always half towards the bubble
     const yaw = (worker.control as Running | null)?.yaw ?? 0; if (yaw > .85) worker.speed = -1; else if (yaw < .35 || !worker.speed) worker.speed = 1
   }
@@ -65,7 +68,7 @@ export function watch(who: string, about: string, stage: SpinningAsciiElement, t
   return {
     said(next: Said) { now = next; heard = performance.now() },
     /** Another try, from the start. */
-    again() { first = 'There was a mistake in the drawing. Having it fixed...'; line = 'Oh, that does not fit together. Once more'; typed = 0; now = { text: '' }; built = 0; heard = performance.now(); box.classList.remove('building'); worker.figure = THINKS },
+    again() { first = said('studio.at.again'); line = said('studio.at.againThink'); typed = 0; now = { text: '' }; built = 0; heard = performance.now(); box.classList.remove('building'); worker.figure = THINKS },
     stop() { clearInterval(timer); worker.remove(); ask.style.minHeight = ''; ask.classList.remove('busy'); box.classList.remove('busy', 'building') },
   }
 }

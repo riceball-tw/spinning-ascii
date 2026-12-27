@@ -1,6 +1,8 @@
 ---
-// One example for every shape the engine knows. The words beside them are format.md's own.
+// One example for every shape the engine knows. The English words beside them are format.md's own.
 import { format, sound, PARTS } from '../data'
+import { defaultLang, type LanguageKey } from '../i18n/ui'
+import { getLangFromUrl, useTranslations } from '../i18n/utils'
 import Snippet from './Snippet.astro'
 
 const EXAMPLES: Record<keyof typeof PARTS, string> = {
@@ -67,13 +69,28 @@ const EXAMPLES: Record<keyof typeof PARTS, string> = {
   "color": ["#ffd83d", "#ff7a1a"],
   "count": 90 }`,
 }
+const WORDS: Record<Exclude<LanguageKey, typeof defaultLang>, Record<keyof typeof PARTS, string>> = {
+  'zh-tw': {
+    box: '`size: [寬, 高, 深]`；`round`：圓角半徑，可省略',
+    ball: '`size: 半徑` 或 `[rx, ry, rz]`',
+    cylinder: '`size: [半徑, 高]`，直立',
+    cone: '`size: [底半徑, 頂半徑, 高]`，直立；頂半徑為 0 就是尖的',
+    ring: '`size: [半徑, 粗細]`，像輪胎一樣平放在地上',
+    lathe: '`profile: [[半徑, y], ...]` 繞著垂直軸轉一圈：花瓶、瓶子、鐘、火箭。頭尾半徑設為 0 才會封口。要做中空的東西，就沿內壁往上、再沿外側往下。`smooth: true` 會變成曲線，曲線可能稍微超出各點，所以包在外面的零件要檢查一下',
+    tube: '`path: [[x, y, z], ...]`，`size: 半徑`：電線、把手、腿、尾巴。除非設定 `smooth: false`，否則是曲線；`closed: true` 會把兩端接起來',
+    plate: '`points: [[x, y], ...]` 是面向觀看者的輪廓，`size: 厚度`：翅膀、鰭、葉子、星星、耳朵。`smooth: true` 會變成曲線',
+    label: '`text`：浮在 `at` 位置的真正文字，永遠面向觀看者。很少用到',
+    sparks: '`size: [底半徑, 頂半徑, 高]`：沿著圓錐往上飄的零散字元，用來做光束、蒸氣、噴泉或火焰。`count`：數量，省略時是 60，最多 400。`speed`：省略時是 1，小於 0 會往下落。`chars`：要使用的字元，例如 `"*+.\'"`。給一串顏色會混著用',
+  },
+}
+const lang = getLangFromUrl(Astro.url), t = useTranslations(lang)
 const shapes = Object.keys(PARTS).map(name => {
-  const part = EXAMPLES[name as keyof typeof PARTS], words = format.match(new RegExp(`^\\| \`${name}\` \\| (.+) \\|$`, 'm'))?.[1]
+  const part = EXAMPLES[name as keyof typeof PARTS], words = lang !== defaultLang ? WORDS[lang][name as keyof typeof PARTS] : format.match(new RegExp(`^\\| \`${name}\` \\| (.+) \\|$`, 'm'))?.[1]
   if (!part || !words) throw new Error(`The shape "${name}" needs an example here and a row in format.md`)
   const figure = `{ "parts": [${part}] }`; sound(figure)
   return { name, part, figure, words: words.split('`') }
 })
 ---
 <div class="grid">
-  {shapes.map(s => <div class="tile" id={s.name}><spinning-ascii figure={s.figure} label={`A ${s.name}, spinning`}></spinning-ascii><h3>{s.name}</h3><Snippet code={s.part} lang="json" what={s.name} /><p>{s.words.map((w, i) => i % 2 ? <code>{w}</code> : w)}</p></div>)}
+  {shapes.map(s => <div class="tile" id={s.name}><spinning-ascii figure={s.figure} label={t('figure.shape', { name: s.name })}></spinning-ascii><h3>{s.name}</h3><Snippet code={s.part} lang="json" what={s.name} /><p>{s.words.map((w, i) => i % 2 ? <code>{w}</code> : w)}</p></div>)}
 </div>
