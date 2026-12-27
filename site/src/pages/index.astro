@@ -1,13 +1,12 @@
 ---
 import Banner from '../components/Banner.astro'
+import Frame from '../components/Frame.astro'
 import Link from '../components/Link.astro'
 import Snippet from '../components/Snippet.astro'
-import Tag from '../components/Tag.astro'
-import { best, cap, engine, groundOf, held, inWords, MADE, names, size, slug, spin } from '../data'
+import { best, cap, CDN, engine, groundOf, held, inWords, loop, names, size, slug, spin } from '../data'
 import Page from '../layouts/Page.astro'
 import { toTag } from '../../../src/engine.ts'
-
-const all = MADE.flatMap(m => m.show.map(s => ({ ...s, prompt: m.prompt, tag: toTag(s.name, s.look) }))), made = all.filter((h, i) => all.findIndex(o => o.name === h.name) === i), [first] = made
+import { showTag } from '../scripts/tag'
 ---
 <Page title="Home" description="Spinning 3D objects drawn in ASCII, for any web page. Ask an AI for one, or use a built-in figure.">
   <div class="first">
@@ -17,16 +16,16 @@ const all = MADE.flatMap(m => m.show.map(s => ({ ...s, prompt: m.prompt, tag: to
       <p>spinning-ascii - spinning 3D objects, drawn in ASCII, for any web page</p>
       <h2>Synopsis</h2>
       <div class="steps">
-        <Snippet code="npx skills add riceball-tw/spinning-ascii" lang="sh" title="Add the skill" what="the command" />
-        <Snippet code={first.prompt} title="Ask for a figure" what="the prompt" />
-        <Tag tag={first.tag} title="Get one tag" what="the tag" />
+        <Frame title="Use a built-in figure" what="the script and the tag"><pre class="tag"><code>{'<script src="'}<b>{CDN}</b>{'" defer></script>\n'}<span id="tag" set:html={showTag(toTag(loop[0]))} /></code></pre></Frame>
+        <Snippet code="npx skills add riceball-tw/spinning-ascii" lang="sh" title="Or add the skill" what="the command" />
+        <Snippet code="/spin-create a lighthouse, in my hero section" title="And ask for your own" what="the prompt" />
       </div>
       <h2>Description</h2>
-      <p>Describe an object to your coding agent. It draws the object, checks it from six sides and puts it in your site as one tag. Drag it to spin it, or move the pointer over it to pull it apart.</p>
+      <p>Describe an object to your coding agent. It draws the object, checks it from six sides and puts it in your site as one tag. <Link href="/figures/#made">See what one prompt makes.</Link> Drag a figure to spin it, or move the pointer over it to pull it apart.</p>
     </div>
     <div class="show" data-follow>
-      <Fragment set:html={spin(first.name, first.look, ' id="hero"')} />
-      <p class="js-only made-row"><span id="made-label">Each was made with one prompt:</span><br /><span role="group" aria-labelledby="made-label">{made.map((m, i) => <>{' '}<button type="button" class="link" aria-pressed={i ? 'false' : 'true'} data-prompt={m.prompt} data-tag={m.tag}>{m.name}</button></>)}</span></p>
+      <Fragment set:html={spin(loop[0], {}, ' id="hero"')} />
+      <p class="js-only made-row"><span id="made-label">Built in, one after another</span> <button type="button" class="link" id="pause">pause</button><br /><span role="group" aria-labelledby="made-label">{loop.map((n, i) => <>{' '}<button type="button" class="link" aria-pressed={i ? 'false' : 'true'} data-tag={toTag(n)}>{n}</button></>)}</span></p>
     </div>
   </div>
 
@@ -58,13 +57,20 @@ const all = MADE.flatMap(m => m.show.map(s => ({ ...s, prompt: m.prompt, tag: to
   import { tagOf, turn } from '../scripts/look'
   import { showTag } from '../scripts/tag'
 
-  // each name shows what one prompt made
-  const names = $$<HTMLButtonElement>('[data-tag]'), [, prompt, tag] = $$('.steps code'), hero = $('#hero')!
-  for (const b of names) b.onclick = () => {
-    turn(hero, b.dataset.tag!)
-    for (const o of names) o.setAttribute('aria-pressed', String(o === b))
-    prompt.textContent = b.dataset.prompt!
+  const names = $$<HTMLButtonElement>('[data-tag]'), tag = $('#tag')!, hero = $('#hero')!, pause = $('#pause')!, EACH = 7000
+  let at = 0, due = 0
+  function show(i: number) {
+    at = i; turn(hero, names[i].dataset.tag!)
+    names.forEach((n, k) => n.setAttribute('aria-pressed', String(k === i)))
   }
+  // One figure after another, but not while somebody is busy with this one, or cannot see it.
+  const busy = () => document.hidden || hero.getBoundingClientRect().bottom < 0 || !!$('.show:hover, .steps:hover, .show :focus-visible, .steps :focus-visible')
+  function next() { if (busy()) { due = window.setTimeout(next, 1500); return } show((at + 1) % names.length); due = window.setTimeout(next, EACH) }
+  function play(on: boolean) { clearTimeout(due); due = on ? window.setTimeout(next, EACH) : 0; pause.textContent = on ? 'pause' : 'play' }
+  names.forEach((n, i) => { n.onclick = () => { play(false); show(i) } })
+  pause.onclick = () => { const on = !due; if (on) show((at + 1) % names.length); play(on) }
+  play(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+
   // the tag beside it keeps up with the settings
   const keep = () => { tag.innerHTML = showTag(tagOf(hero)) }
   new MutationObserver(keep).observe(hero, { attributes: true, attributeFilter: ['figure', 'chars', 'cell', 'speed', 'bounce', 'style'] }); keep()
