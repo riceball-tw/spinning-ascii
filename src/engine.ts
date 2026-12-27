@@ -1,4 +1,4 @@
-// spinning-ascii engine. No dependencies; runs in a browser and in Node.
+// spinning-ascii engine. What it uses is built in, so there is nothing to install; runs in a browser and in Node.
 //
 //   input ──parse──▶ recipe ──build──▶ cloud ──Stage.render──▶ characters
 //
@@ -6,6 +6,7 @@
 // normals and colours. Everything that spins is a cloud, so a new kind of input only has
 // to know how to become one.
 
+import { escapeUTF8 } from 'entities/escape'
 import type { Control, Figure, FigureData, Input, Mask, Options, Part, Repeat, Shape } from './types.ts'
 
 type V = number[]
@@ -919,12 +920,13 @@ function play(figure: Recipe | Figure | FigureData, o: Settings = {}) {
 // ───────────────────────────────────────────────────────────── to a file of its own
 
 // Both take this file's own source text, so what they write needs nothing else to run.
-const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c'), plain = (s: unknown) => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)
+// A name or words can come from somebody else's link, so they go into code only as JSON, into HTML only through escapeUTF8(), and into a comment never: a line break would end it, and the rest would run.
+const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c'), plain = (s: unknown) => escapeUTF8(String(s))
 function toPage(source: string, name: string, recipe: Recipe, o: Settings & { ground: string }) {
   return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>${plain(name)}</title>\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<style>html, body { height: 100%; margin: 0; background: ${GROUNDS[o.ground].ground} } #figure { height: 100% }</style>\n</head>\n<body>\n<div id="figure" role="img" aria-label="${plain(name)}, spinning, drawn in characters"></div>\n<script type="module">\n${source.trim()}\n\nmount(document.getElementById('figure'), ${json(recipe)}, ${json(o)})\n<\/script>\n</body>\n</html>\n`
 }
-function toScript(source: string, name: string, recipe: Recipe, o: Settings) {
-  return `#!/usr/bin/env node\n// Run with: node ${name}.mjs   (Ctrl-C to stop)\n${source.trim()}\n\nplay(${json(recipe)}, ${json(o)})\n`
+function toScript(source: string, recipe: Recipe, o: Settings) {
+  return `#!/usr/bin/env node\n// Run this file with node. Ctrl-C stops it.\n${source.trim()}\n\nplay(${json(recipe)}, ${json(o)})\n`
 }
 
 // The settings that differ from USUAL, and the colours as CSS.
@@ -940,9 +942,8 @@ function toTag(figure: Input, o: Settings = {}, jsx = false) {
 
 // `embed` is embed.js: the engine and the <spinning-ascii> tag, once, with a blank for any
 // number of figures as { name: recipe }.
-function toEmbed(embed: string, figures: Record<string, Recipe | Figure | FigureData>, tag = toTag(Object.keys(figures)[0])) {
-  const names = Object.keys(figures)
-  return `// Holds: ${names.join(', ') || 'the engine'}\n// Load this file with a script tag, then write this where you want it: ${tag}\n${embed.trim().replace('__FIGURES__', () => json(figures))}\n`
+function toEmbed(embed: string, figures: Record<string, Recipe | Figure | FigureData>) {
+  return `// Load this file with a script tag, then write <spinning-ascii figure="name"></spinning-ascii> where you want a figure, with its name.\n${embed.trim().replace('__FIGURES__', () => json(figures))}\n`
 }
 
 export { mount, play, add, SHELF, USUAL, settings, colours, toTag, toEmbed, parse, build, check, toPage, toScript, PARTS, rasterText, rasterImage, Stage, Motion, write, ansi, GROUNDS, FIGURES, CHARSETS }

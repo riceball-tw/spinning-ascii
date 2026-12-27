@@ -5,8 +5,9 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import { build as esbuild } from 'esbuild'
-import { parse, build, check, toEmbed, toTag, Stage, Motion, FIGURES, GROUNDS, CHARSETS, type Recipe } from './src/engine.ts'
+import { parse, build, check, toEmbed, toPage, toScript, toTag, Stage, Motion, FIGURES, GROUNDS, CHARSETS, type Recipe } from './src/engine.ts'
 import type { Ball, Color, Figure, Input, Part } from './src/types.ts'
 import cat from './figures/cat.json' with { type: 'json' }
 
@@ -145,6 +146,22 @@ test('a figure from a .json file fits the types, and a typed one catches slips',
   // @ts-expect-error no such shape
   const other: Figure = { parts: [{ shape: 'blob', size: 1 }] }
   assert.deepEqual([check(loose), check(strict)], [[], []]); assert.ok(check(slip).length && check(other).length)
+})
+
+test('whatever a link, an AI or a file name holds, the files to download run none of it', () => {
+  const nasty = ['\n', '\r', '\u2028', '\u2029', '\r\n', '*/', '-->', '<!--', '</script><script>', '</title><script>', '"', "'", '`', '${', '\\', '\\"', '&quot;', '&#10;'].map(s => `x${s}globalThis.ran=1//${s};globalThis.ran=1;`)
+  // JavaScript itself is the judge: each file runs with a stand-in for the engine that only keeps what it is given
+  const run = (code: string) => { const seen = { got: null as unknown, ran: 0, document: { getElementById() {} } }; runInNewContext(code, seen); assert.equal(seen.ran, 0, code); return JSON.parse(JSON.stringify(seen.got)) }
+  for (const bad of nasty) {
+    const words = { k: 'figure' as const, name: bad }, look = { ground: 'coal', chars: bad, color: bad }
+    assert.deepEqual(run(toEmbed('globalThis.got = __FIGURES__', { [bad]: words })), { [bad]: words })
+    assert.deepEqual(run(toScript('const play = (...a) => { globalThis.got = a }', words, look)), [words, look])
+    const page = toPage('const mount = (_, ...a) => { globalThis.got = a }', bad, words, look), scripts = page.split(/<script[^>]*>/i)
+    assert.equal(scripts.length, 2, page); assert.equal(page.split(/<\/script/i).length, 2, page); assert.deepEqual(run(scripts[1].split('</script>')[0]), [words, look])
+    assert.ok(!/["'<>]/.test(/ figure="([^]*)" chars="/.exec(toTag(bad, { chars: bad }))![1]))
+  }
+  // and the comment on top never changes
+  const top = (name: string) => toEmbed('', { [name]: { k: 'figure', name } }); for (const bad of nasty) assert.equal(top(bad), top('cat'))
 })
 
 test('one site file holds the engine once, whatever the number of figures', () => {

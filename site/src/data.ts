@@ -41,7 +41,7 @@ export const MADE: { prompt: string; show: { name: string; look: Settings; note:
 ]
 
 /** The one file that spins every figure on this site, for a page of your own. */
-export const file = toEmbed(embed, all, toTag('cat'))
+export const file = toEmbed(embed, all)
 const kb = (s: string) => Math.max(1, Math.round(gzipSync(s, { level: 9 }).length / 1024))
 export const engine = kb(embed), size = kb(file), held = names.length + Object.keys(made).length
 export const inside = names.filter(n => !(n in written)), extra = names.filter(n => n in written)

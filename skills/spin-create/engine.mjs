@@ -1,3 +1,28 @@
+// node_modules/entities/dist/escape.js
+function getEscape(char) {
+  return char === 34 ? "&quot;" : char === 38 ? "&amp;" : char === 39 ? "&apos;" : char === 60 ? "&lt;" : char === 62 ? "&gt;" : "&nbsp;";
+}
+function escapeWithRegex(re, data) {
+  re.lastIndex = 0;
+  if (!re.test(data))
+    return data;
+  let out = "";
+  let last = 0;
+  do {
+    const index = re.lastIndex - 1;
+    if (last !== index)
+      out += data.substring(last, index);
+    const char = data.charCodeAt(index);
+    out += getEscape(char);
+    last = index + 1;
+  } while (re.test(data));
+  return out + data.substring(last);
+}
+var xmlEscapeRegex = /["&'<>]/g;
+function escapeUTF8(data) {
+  return escapeWithRegex(xmlEscapeRegex, data);
+}
+
 // src/engine.ts
 var TAU = Math.PI * 2;
 var clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -1560,7 +1585,7 @@ function play(figure, o = {}) {
   }, 33);
 }
 var json = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
-var plain = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+var plain = (s) => escapeUTF8(String(s));
 function toPage(source, name, recipe2, o) {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -1581,9 +1606,9 @@ mount(document.getElementById('figure'), ${json(recipe2)}, ${json(o)})
 </html>
 `;
 }
-function toScript(source, name, recipe2, o) {
+function toScript(source, recipe2, o) {
   return `#!/usr/bin/env node
-// Run with: node ${name}.mjs   (Ctrl-C to stop)
+// Run this file with node. Ctrl-C stops it.
 ${source.trim()}
 
 play(${json(recipe2)}, ${json(o)})
@@ -1597,10 +1622,8 @@ function toTag(figure, o = {}, jsx = false) {
   if (css2.length) all.push(jsx ? `style={{ ${css2.map(([k, v]) => `'${k}': ${JSON.stringify(v)}`).join(", ")} }}` : `style="${plain(css2.map((e) => e.join(": ")).join("; "))}"`);
   return jsx ? `<SpinningAscii ${all.join(" ")} />` : `<spinning-ascii ${all.join(" ")}></spinning-ascii>`;
 }
-function toEmbed(embed, figures, tag = toTag(Object.keys(figures)[0])) {
-  const names = Object.keys(figures);
-  return `// Holds: ${names.join(", ") || "the engine"}
-// Load this file with a script tag, then write this where you want it: ${tag}
+function toEmbed(embed, figures) {
+  return `// Load this file with a script tag, then write <spinning-ascii figure="name"></spinning-ascii> where you want a figure, with its name.
 ${embed.trim().replace("__FIGURES__", () => json(figures))}
 `;
 }

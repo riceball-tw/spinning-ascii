@@ -111,6 +111,7 @@
     "@solidjs/web": "^2.0.6",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
+    "entities": "9.0.0",
     "esbuild": "0.28.2",
     "preact": "^11.3.0",
     "solid-js": "^2.0.6",
