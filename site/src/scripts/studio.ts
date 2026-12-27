@@ -1,4 +1,5 @@
 // The studio: a line to type on, one big figure, and what it takes to pass that on.
+import { escapeUTF8 } from 'entities/escape'
 import { fromImage, names, toTag } from 'spinning-ascii'
 import type { Figure as Typed, FigureData, Input, Mask, Options } from 'spinning-ascii'
 import type { SpinningAsciiElement } from 'spinning-ascii/tag'
@@ -183,7 +184,7 @@ function now(): Settings & { ground: string } {
   const { ground, tone } = running().look() as Colours, { chars, cell, speed, bounce } = look
   return { ground: Object.keys(GROUNDS).find(k => GROUNDS[k].ground === ground) ?? document.documentElement.dataset.theme ?? 'coal', chars: chars ?? 'all', cell: cell ?? 6, speed: speed ?? 1, bounce: +(bounce ?? 0), color: tone ?? '' }
 }
-const files = () => import('./keep'), plain = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+const files = () => import('./keep')
 
 const FULL = 'This picture holds too much for a link. The GIF or the web page can carry it.', home = () => document.documentElement.dataset.home ?? location.href
 at('link').onclick = async () => {
@@ -200,24 +201,24 @@ at('gif').onclick = async e => {
 }
 at('frame').onclick = () => {
   if (!link) return tell(FULL)
-  copy(`<iframe src="${plain(new URL(`../embed/${link}`, home()).href)}" title="${plain(title)}, spinning" width="400" height="320" style="border: 0"></iframe>`, 'Copied an iframe, for a page that takes no scripts. Some places want only the address in it.')
+  copy(`<iframe src="${escapeUTF8(new URL(`../embed/${link}`, home()).href)}" title="${escapeUTF8(title)}, spinning" width="400" height="320" style="border: 0"></iframe>`, 'Copied an iframe, for a page that takes no scripts. Some places want only the address in it.')
 }
 at('text').onclick = () => copy(running().text(), 'Copied this frame as text.')
 at('page').onclick = async () => save(`${slug(title)}.html`, (await files()).page(slug(title), what as Input, now()), 'Open it in any browser. It needs nothing else.')
-at('term').onclick = async () => { const { cell, ...o } = now(); save(`${slug(title)}.mjs`, (await files()).program(slug(title), what as Input, o), `Run it with: node ${slug(title)}.mjs`) }
+at('term').onclick = async () => { const { cell, ...o } = now(); save(`${slug(title)}.mjs`, (await files()).program(what as Input, o), `Run it with: node ${slug(title)}.mjs`) }
 // The settings as they go on a tag. The theme becomes its background, if one was chosen.
 const worn = () => ({ ...look, ...(look.theme && { ground: look.theme }) }) as Options
 at('html').onclick = () => {
   // a name or words are all the tag needs, and a figure of one's own goes into it whole
   if (typeof what !== 'string' && !('parts' in what)) return tell('A picture is too much for a tag. Download spinning-ascii.js instead, which can hold it.')
-  const tag = typeof what === 'string' ? toTag(what, worn()) : toTag('', worn()).replace('figure=""', () => `figure='${JSON.stringify(what).replace(/&/g, '&amp;').replace(/'/g, '&#39;')}'`)
+  const tag = toTag(typeof what === 'string' ? what : JSON.stringify(what), worn())
   copy(`<script src="${at('html').dataset.src}" defer></script>\n${tag}`, 'Copied. Paste it into your page, where the figure should be. It needs nothing else.')
 }
 at('site').onclick = async () => {
   // words, numbers and emoji need no data in the file: the tag says it all
   const name = typeof what === 'string' && parse(what)?.k !== 'scene' ? what : slug(title), mineToo = Object.fromEntries(Object.entries(mine).map(([n, f]) => [slug(n), f]))
   const all: Record<string, Input> = { ...(name === what ? {} : { [name]: what as Input }), ...mineToo }, more = Object.keys(all).filter(n => n !== name), tag = toTag(name, worn())
-  save('spinning-ascii.js', (await files()).file(all, tag), `Put it beside your page, and this where the figure should be:\n<script src="spinning-ascii.js" defer></script>\n${tag}${more.length ? `\nIt also holds: ${more.join(', ')}.` : ''}`)
+  save('spinning-ascii.js', (await files()).file(all), `Put it beside your page, and this where the figure should be:\n<script src="spinning-ascii.js" defer></script>\n${tag}${more.length ? `\nIt also holds: ${more.join(', ')}.` : ''}`)
 }
 
 // ── start

@@ -12,9 +12,9 @@ export function solid(input: Input): Recipe {
 }
 type Look = Settings & { ground: string }
 export const page = (name: string, input: Input, look: Look) => toPage(source, name, solid(input), look)
-export const program = (name: string, input: Input, look: Look) => toScript(source, name, solid(input), look)
+export const program = (input: Input, look: Look) => toScript(source, solid(input), look)
 /** One file for a site: the engine once, and these figures. */
-export const file = (figures: Record<string, Input>, tag: string) => toEmbed(embed, Object.fromEntries(Object.entries(figures).map(([name, f]) => [name, solid(f)])), tag)
+export const file = (figures: Record<string, Input>) => toEmbed(embed, Object.fromEntries(Object.entries(figures).map(([name, f]) => [name, solid(f)])))
 
 const TAU = Math.PI * 2
 /** One turn as a GIF that starts again without a jump. `yaw` is where it starts, for a figure that is not turning. */
