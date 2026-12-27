@@ -1,0 +1,4 @@
+---
+import { GROUNDS } from '../data'
+---
+<ul class="grounds">{Object.entries(GROUNDS).map(([name, g]) => <li style={`background:${g.ground};color:${g.ink}`}><b>{name}</b> {g.ground}</li>)}</ul>

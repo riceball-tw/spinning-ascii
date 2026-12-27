@@ -1,0 +1,5 @@
+---
+import { REPO, soon } from '../data'
+import Link from './Link.astro'
+---
+{soon && <p class="note"><b>{soon}</b> It is coming. Until then, use <Link href="/docs/#plain-html">the script and the tag</Link>, or clone <a href={REPO}>the repository</a>, run <code>npm install && npm pack</code> and install the file that makes.</p>}

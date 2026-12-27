@@ -1,0 +1,8 @@
+---
+import { CHARSETS } from '../data'
+import Tile from './Tile.astro'
+---
+<div class="grid">
+  {Object.entries(CHARSETS).map(([name, set]) => <Tile figure="coffee machine" look={{ chars: name }} title={name}><p slot="note">{set ? <>Draws with <code>{set.trim()}</code></> : 'Every printable character, matched by its own shape. The default.'}</p></Tile>)}
+  <Tile figure="coffee machine" look={{ chars: 'HOT COFFEE' }} title="your own" note="Any characters you type. A mix of light and heavy ones works best." />
+</div>

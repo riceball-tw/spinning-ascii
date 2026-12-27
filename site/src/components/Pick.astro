@@ -1,0 +1,11 @@
+---
+// Changes a CSS variable of the live example above it.
+interface Props { name: string; value: string }
+const { name, value } = Astro.props
+---
+<label class="pick js-only">Change <code>{name}</code>{' '}<input type="color" value={value} data-var={name} /></label>
+
+<script>
+  import { $$ } from '../scripts/dom'
+  for (const i of $$<HTMLInputElement>('[data-var]')) i.oninput = () => (i.closest('label')!.previousElementSibling as HTMLElement).style.setProperty(i.dataset.var!, i.value)
+</script>

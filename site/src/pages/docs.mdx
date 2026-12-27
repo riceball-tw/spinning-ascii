@@ -1,0 +1,309 @@
+---
+layout: ../layouts/Page.astro
+title: Docs
+description: "How to put a spinning ASCII figure on a page: with one prompt, in plain HTML, in React or in any other framework, in your own colours."
+heading: How to use it
+figure: computer
+lead: "A figure is one tag in your page. An AI that has the skill can draw a new one and put it there for you, or you can do it by hand. This page covers both."
+groups:
+  quick-start: Start
+  colours: Look
+  words-emoji-and-numbers: Input
+  in-a-terminal: More
+---
+import Grounds from '../components/Grounds.astro'
+import Letters from '../components/Letters.astro'
+import Link from '../components/Link.astro'
+import Live from '../components/Live.astro'
+import Names from '../components/Names.astro'
+import Pick from '../components/Pick.astro'
+import Snippet from '../components/Snippet.astro'
+import Soon from '../components/Soon.astro'
+import { prose } from '../components/prose'
+import { engine, extra, inside, size, soon } from '../data'
+import hero from '../examples/hero.tsx?raw'
+import lighthouse from '../examples/lighthouse.tsx?raw'
+import mug from '../examples/mug.tsx?raw'
+import spinningAscii from '../examples/spinning-ascii.tsx?raw'
+import add from '../examples/add.ts?raw'
+import mount from '../examples/mount.ts?raw'
+import picture from '../examples/picture.ts?raw'
+
+export const components = prose
+
+## Quick start
+
+Add the skill to your coding agent. It works with Claude Code, Cursor, Codex and others.
+
+```sh
+npx skills add riceball-tw/spinning-ascii
+```
+
+Then say what you want, where it goes and how it should look.
+
+```txt
+/spin-create a lighthouse, in my hero section, all in our accent colour
+```
+
+The agent then:
+
+1. writes the object as a small JSON file, such as `lighthouse.json`;
+2. draws it from six sides, looks at the drawing and fixes what is wrong;
+3. builds one `spinning-ascii.js`, which holds the engine and all of your figures;
+4. puts the script and a `<spinning-ascii>` tag in your page.
+
+There is nothing to install in the site itself. The engine is about {engine} KB gzipped and is in the file once, however many figures you make. Each figure adds about 1 KB or less.
+
+### Say how it should look
+
+How a figure looks is not part of the object. Colours go in your CSS, and the rest goes on the tag, so the same figure can look different in two places.
+
+| You say | The agent writes |
+| --- | --- |
+| in our brand colour | `--ascii-color: var(--accent)` |
+| black and white, like the text | `--ascii-color: currentColor` |
+| on a dark blue box | `--ascii-ground: #0b1736` |
+| slower, not moving, the other way | `speed="0.4"`, `speed="0"`, `speed="-1"` |
+| bigger letters, finer detail | `cell="10"`, `cell="4"` |
+| bouncing, like an old advert | `bounce` |
+| only 0 and 1, only lines, our name | `chars="binary"`, `chars="lines"`, `chars="ACME "` |
+
+### Change it later
+
+Ask again: “slower”, “make the roof red”, “add a whale to the footer”. A new colour, speed or set of letters is a change to your CSS or the tag, and nothing is built again. A change to the object itself is a change to its JSON, and the agent builds the file again.
+
+## Plain HTML
+
+Load the file once, then use the tag as often as you like.
+
+```html index.html
+<script src="spinning-ascii/spinning-ascii.js" defer></script>
+
+<spinning-ascii figure="rocket"></spinning-ascii>
+<spinning-ascii figure="heart"></spinning-ascii>
+```
+
+There are three ways to get the file:
+
+- **From your agent.** The skill writes it into your site’s public folder, with your own figures in it.
+- **From the studio.** [Open the studio](/studio/), choose or type something, and press **for your site**. It saves the file with that figure in it and shows the tag.
+- **From this site.** <Link href="/spinning-ascii.js" download>Download spinning-ascii.js</Link>, {size} KB gzipped. It holds every figure on the [figures page](/figures/).
+
+Every copy of the file knows <Names of={inside} />, along with words, emoji and numbers. The [others](/figures/#presets) are only in the files that were built with them.
+
+### Size and shape
+
+A figure fills the width it is given, at 5:4. Size it with ordinary CSS. A tall object looks better in a tall box, and under about 130 pixels wide there are too few characters to tell what anything is.
+
+<Live css={`.badge { width: 180px }
+.poster { width: 200px; aspect-ratio: 4 / 5 }`} html={`<spinning-ascii class="badge" figure="heart"></spinning-ascii>
+<spinning-ascii class="poster" figure="rocket"></spinning-ascii>`} />
+
+The tag has no height until the script has run. This line holds its place, so the page does not move:
+
+```css
+spinning-ascii { display: block; aspect-ratio: 5 / 4 }
+```
+
+## React and TypeScript
+
+<Soon />
+
+```sh
+npm i spinning-ascii
+```
+
+<Snippet code={hero} lang="tsx" title="hero.tsx" />
+
+It needs React 18 or later. It takes every `<div>` attribute, passes on its `ref`, and can be rendered on a server. The [settings](#settings) are props with the same names. Colours are not props: they go in `style`, as above, or in any stylesheet.
+
+### A figure of your own
+
+Import the JSON file as it is. TypeScript needs `"resolveJsonModule": true`, which most project templates already set.
+
+<Snippet code={lighthouse} lang="tsx" />
+
+A figure written in TypeScript is checked shape by shape. Leave out a size and the editor tells you.
+
+<Snippet code={mug} lang="tsx" />
+
+### Without the package
+
+React can also use the file from the skill or the studio. Load it with a script tag, as in [plain HTML](#plain-html). This small wrapper gives the tag its types:
+
+<Snippet code={spinningAscii} lang="tsx" title="spinning-ascii.tsx" />
+
+## Other frameworks
+
+The tag is a custom element, so it works in Vue, Svelte, Angular, Astro and anything else that writes HTML. Load the file as in [plain HTML](#plain-html), or import the tag from the package. {soon}
+
+<Snippet code={add} lang="ts" />
+
+Vue has to be told that the tag is not one of its components: set `isCustomElement` to `tag => tag === 'spinning-ascii'` in its compiler options.
+
+### By hand
+
+`mount` spins a figure inside any element and fills it.
+
+<Snippet code={mount} lang="ts" />
+
+## Colours
+
+There are two CSS variables. Set them on a figure or on anything above it, as you would set `color`.
+
+| Variable | What it does |
+| --- | --- |
+| `--ascii-color` | One colour for the whole figure. Not set: the figure keeps its own colours. |
+| `--ascii-ground` | The background. Not set: the figure is see-through, and shifts any colour that would vanish on the page behind it. |
+
+Any CSS colour works, `color-mix()` and `light-dark()` included. There are no colour attributes or props: this is the only way, so there is one place to look.
+
+### Use a colour your site already has
+
+Point `--ascii-color` at your own variable, on `:root`, and every figure follows it.
+
+<Live css={`:root { --accent: #e8553a; --ascii-color: var(--accent) }
+.badge { border: 3px solid var(--accent) }`} html={`<b class="badge">New tours</b>
+<spinning-ascii figure="helix"></spinning-ascii>`} />
+
+<Pick name="--accent" value="#e8553a" />
+
+### Treat one figure differently
+
+A value closer to the figure wins. `initial` gives a figure its own colours back.
+
+<Live css={`:root { --ascii-color: currentColor }
+.mascot { --ascii-color: initial }`} html={`<spinning-ascii figure="cat"></spinning-ascii>
+<spinning-ascii figure="cat" class="mascot"></spinning-ascii>`} />
+
+`currentColor` is the colour of the text around the figure, which gives you black and white.
+
+### Give it a background
+
+<Live css={`.night { --ascii-ground: #101820 }`} html={`<spinning-ascii figure="planet" class="night"></spinning-ascii>`} />
+
+Built-in figures were drawn with one of these grounds in mind. They are only colours, so copy the value of the one you like:
+
+<Grounds />
+
+### Dark mode
+
+If your variables change in dark mode, the figures change with them. You can also give both colours at once:
+
+<Live css={`:root { --ascii-color: light-dark(#a3301c, #ffc46b) }`} html={`<spinning-ascii figure="rocket"></spinning-ascii>`} />
+
+`light-dark()` follows the `color-scheme` of the page. Choose a light or a dark theme in the settings of this site to see it change.
+
+### Hover
+
+<Live css={`a:hover { --ascii-color: tomato }`} html={`<a href="../figures/#cat">
+<spinning-ascii figure="cat"></spinning-ascii>
+Meet the cat</a>`} />
+
+## Settings
+
+Everything that is not a colour is an attribute on the tag. The names are the same as props in React and as options for `mount`.
+
+| Name | What it does |
+| --- | --- |
+| `figure` | A name, any words, a list of numbers, or figure JSON. |
+| `speed` | 1 is normal, 0 holds still, and below 0 turns the other way. |
+| `cell` | The width of one character in pixels. By default it is 4 to 7, to suit the size of the figure. |
+| `chars` | The characters to draw with: `all`, `classic`, `lines`, `binary`, or your own. |
+| `bounce` | The figure [grows and shrinks](#bounce). On its own it is normal, `0.5` goes half as far and `2` twice as far. |
+| `label` | What a screen reader says. By default it is the name of the figure. |
+| `controls` | Shows the [Adjust panel](#adjust-panel). |
+
+<Live html={`<spinning-ascii figure="donut" speed="-2" cell="10"></spinning-ascii>`} />
+
+### Letters
+
+<Letters />
+
+### Bounce
+
+Words that jump at you, like an advert from 1998. It works with any figure, turning or still.
+
+<Live html={`<spinning-ascii figure="SALE!" speed="0" bounce></spinning-ascii>
+<spinning-ascii figure="heart" bounce="0.5"></spinning-ascii>`} />
+
+It never grows past the size it has without `bounce`, so nothing around it moves.
+
+## Adjust panel
+
+Add `controls` to a figure and an **Adjust** button appears on it. Change the ground, colours, letters, size, speed and bounce by hand, then copy the finished tag. In React the panel shows the component instead.
+
+<Live html={`<spinning-ascii figure="cat" controls></spinning-ascii>`} />
+
+Take `controls` off when you have what you want, unless your visitors should have it too.
+
+## The studio
+
+[The studio](/studio/) is a page to play on. Type a name, any words, an emoji or some numbers, or drop a picture on it, and change the settings until you like it. Then pass it on:
+
+- **copy link.** The link holds the whole thing, figure and settings, so whoever opens it sees what you see. Nothing is uploaded and nobody needs an account.
+- **GIF.** One turn that loops, for places where a script cannot run: a chat, a README, an email.
+- **text**, **web page**, **terminal** and **for your site.** The last one saves the file from [plain HTML](#plain-html) and shows the tag.
+
+For something nobody has drawn yet, type it and press **build it as an object**. The studio gives you a prompt for any AI. Paste the answer back and it is yours, to share like the rest.
+
+## Words, emoji and numbers
+
+Whatever is not a known name is cut out of a solid block, in any script. Two or more numbers become pillars, with labels if you give them.
+
+<Live html={`<spinning-ascii figure="你好"></spinning-ascii>
+<spinning-ascii figure="mon 3, tue 5, wed 9"></spinning-ascii>`} />
+
+To spin the word “tree” and not the tree, put it in quotes: `figure="'tree'"`.
+
+## Pictures
+
+A logo or a drawing on a plain or clear background is cut out and given depth. A photo becomes a relief, raised by its light and dark.
+
+The quickest way is [the studio](/studio/): drop a picture on it, then press **for your site**. In code it is `fromImage`. {soon}
+
+<Snippet code={picture} lang="ts" />
+
+The picture has to come from your own site, or be sent with headers that allow it to be read.
+
+## Your own objects
+
+An object is a small JSON file: a list of boxes, balls, tubes and other simple parts. An AI can write it for you, and you can read it, change it or write one yourself. [The format, with an editor to try it in](/make/), has a page of its own.
+
+## In a terminal
+
+Built-in figures, lists of numbers and figure files also spin in a terminal with true colour. Press Ctrl-C to stop. {soon}
+
+```sh
+npx spinning-ascii cat
+npx spinning-ascii "mon 3, tue 5, wed 9" --ground cobalt
+npx spinning-ascii rocket --bounce
+npx spinning-ascii lighthouse.json
+```
+
+Words need a font, which a terminal program does not have. [The studio](/studio/) can save those: press **terminal**, and it gives you one file to run with Node.
+
+## Speed and size
+
+- The engine is about {engine} KB gzipped, with no dependencies. A page loads it once.
+- A figure is built when it comes near the screen, and does no work while it is off screen or in a hidden tab. A page with fifty figures loads as fast as a page with a few.
+- Figures on screen together share a time budget. When there are many, they take turns to draw, and still spin at the right speed.
+- A small figure is built from fewer points than a large one.
+
+## Accessibility
+
+- A figure is an image with a name, such as “cat, spinning, drawn in characters”. Set `label` to say something better.
+- Tab reaches a figure, and the left and right arrow keys push it round.
+- With `prefers-reduced-motion`, figures hold still and do not bounce. They can still be dragged, and they still follow your colours.
+- On a touch screen a sideways drag spins the figure, and an up or down drag scrolls the page as usual.
+
+## How it works
+
+A figure goes through four steps: input, recipe, cloud, characters.
+
+1. The input is read and becomes a **recipe**, which is small JSON.
+2. The recipe is built into a **cloud** of tens of thousands of points on the surface of the object. Each has a direction and a colour.
+3. For every frame, the cloud is turned, lit and flattened into the character grid.
+4. Each cell of the grid is split into eight parts, and the character whose own shape best matches the light in them is drawn. That is why edges stay sharp.
+
+It is all in one file, [src/engine.ts](https://github.com/riceball-tw/spinning-ascii/blob/main/src/engine.ts).

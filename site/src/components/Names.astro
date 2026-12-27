@@ -1,0 +1,4 @@
+---
+interface Props { of: string[] }
+---
+{new Intl.ListFormat('en-GB').formatToParts(Astro.props.of).map(p => p.type === 'element' ? <code>{p.value}</code> : p.value)}
