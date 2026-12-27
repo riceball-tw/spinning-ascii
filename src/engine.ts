@@ -33,7 +33,7 @@ export interface Settings extends Options { ground?: string; color?: string; mon
 export interface Running extends Control { look(): Look; readonly cloud: Cloud; yaw: number; set(figure: Input | Recipe): Running; update(options: Settings): Running }
 interface View extends Look {
   yaw?: number; pitch?: number | null; t?: number; mono?: boolean; chars?: string; left?: number; right?: number; top?: number; bottom?: number
-  px?: number; py?: number; pull?: number; from?: Cloud | null; k?: number; rescue?: boolean
+  px?: number; py?: number; pull?: number; from?: Cloud | null; k?: number; rescue?: boolean; zoom?: number
 }
 
 const TAU = Math.PI * 2
@@ -586,10 +586,10 @@ class Stage {
   }
 
   // view: { yaw, pitch, t, ground, ink, mono, tone (the one colour, when it is not the ink), chars, left, right, top, bottom (cells kept clear),
-  //         px, py, pull (pointer, in cells, and its strength 0…1), from, k (morph source and progress) }
+  //         px, py, pull (pointer, in cells, and its strength 0…1), from, k (morph source and progress), zoom (1 fills the space) }
   render(c: Cloud, view: View) {
     const { W, H, cols, rows, depth, id, lum, code, rgb } = this
-    const { yaw = 0, t = 0, mono = !!view.tone, chars = 'all', left = 0, right = 0, top = 0, bottom = 0, px = -99, py = -99, pull = 0, from = null, k: grow = 1 } = view, pitch = view.pitch ?? c.tilt
+    const { yaw = 0, t = 0, mono = !!view.tone, chars = 'all', left = 0, right = 0, top = 0, bottom = 0, px = -99, py = -99, pull = 0, from = null, k: grow = 1, zoom = 1 } = view, pitch = view.pitch ?? c.tilt
     const ground = hex(view.ground), ink = hex(view.ink), tone = view.tone ? hex(view.tone) : ink, one = mono || !!view.tone, bright = lightOf(ground), paper = bright > .55
     if (c.inkedAs !== view.ink) { c.inkedAs = view.ink; for (const i of c.inked) c.rgb.set(ink, i * 3)
       c.top = .2; for (let i = 0; i < c.rgb.length; i += 3) c.top = Math.max(c.top, luma(c.rgb[i], c.rgb[i + 1], c.rgb[i + 2])) }
@@ -599,7 +599,7 @@ class Stage {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), fw = W - (left + right) * SX, fh = H - (top + bottom) * SY
     // What is near looks larger, so a wide foot can reach further down than it is tall.
     let reach = 0; for (const [r, y] of c.rim) for (const z of [r, -r]) reach = Math.max(reach, Math.abs(y * cp - z * sp) * FAR / (FAR - y * sp - z * cp))
-    const tall = c.ry * cp + c.rx * Math.abs(sp) * .8, scale = Math.min(fw * .435 / c.rx, fh * .43 / tall, fh * .48 / reach) * (c.beat ? 1 + .05 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 6) + .03 * Math.pow(Math.max(0, Math.sin(t * 4.4 - .9)), 6) : 1)
+    const tall = c.ry * cp + c.rx * Math.abs(sp) * .8, scale = zoom * Math.min(fw * .435 / c.rx, fh * .43 / tall, fh * .48 / reach) * (c.beat ? 1 + .05 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 6) + .03 * Math.pow(Math.max(0, Math.sin(t * 4.4 - .9)), 6) : 1)
     const ox = left * SX + fw / 2, oy = top * SY + fh / 2, { pos, nrm, glow, phase, rnd, n } = c, X = px * SX, Y = py * SY, r2 = (Math.min(fw, fh) * .2) ** 2, morph = from && grow < 1
     const [lx, ly, lz, hx, hy, hz] = c.face > .4 ? FRONT_LAMP : SIDE_LAMP
     const ease = (v: number) => v < .5 ? 4 * v * v * v : 1 - (2 - 2 * v) ** 3 / 2
@@ -680,9 +680,13 @@ class Stage {
 
 // Shared by the page and the terminal: turns slower while the front faces you, so words stay readable.
 class Motion {
-  yaw = 0; pitch: number | null = null; kick = 0; lean = 0; t = 0
-  step(dt: number, c: Cloud, speed: number) {
+  yaw = 0; pitch: number | null = null; kick = 0; lean = 0; t = 0; zoom = 1; hop = .5
+  // A ball thrown at the viewer: slow when it is near and large, a sharp turn when it is far and small. p is 0…1 of one bounce.
+  static zoom = (p: number, bounce: boolean | number) => 1 - .36 * clamp(+bounce, 0, 2.4) * (1 - 4 * p * (1 - p))
+  step(dt: number, c: Cloud, speed: number, bounce: boolean | number = 0) {
     this.t += dt
+    if (+bounce) { this.hop = (this.hop + dt / 1.15) % 1; this.zoom = Motion.zoom(this.hop, bounce) }
+    else { this.hop = .5; this.zoom = mix(1, this.zoom, Math.exp(-dt * 12)) }
     const turn = speed * .85 * (1 - c.face * Math.cos(this.yaw)) * (1 + c.face * .25)
     this.yaw += (turn + this.kick) * dt; this.kick *= Math.exp(-dt * 2.2); this.lean *= Math.exp(-dt * 1.6)
     const rest = c.tilt + (c.tumble ? c.tumble * Math.sin(this.t * .7) : 0)
@@ -726,14 +730,15 @@ function pageLook(canvas: HTMLElement): Look {
 // chars   a CHARSETS name or the characters to use
 // cell    width of a character in px; 0 picks one to suit the figure's width
 // speed   0 holds still, below 0 turns the other way
+// bounce  true or 1 grows and shrinks, 2 twice as far
 // The studio and the terminal have no page to follow, so they say colours here, over any CSS:
 // ground  a GROUNDS name, '#rrggbb', or 'own' for the figure's;  color  one colour;  mono  the ink alone
-const USUAL: Required<Omit<Settings, 'inset'>> = { ground: 'page', color: '', mono: false, chars: 'all', cell: 0, speed: 1 }
+const USUAL: Required<Omit<Settings, 'inset'>> = { ground: 'page', color: '', mono: false, chars: 'all', cell: 0, speed: 1, bounce: 0 }
 
 // mount(element, recipe or string, { ...settings, inset: { top, bottom, left, right } in px })
 function mount(el: HTMLElement, input: Input | Recipe, options: Settings = {}): Running {
   const defaults: Required<Settings> = { ...USUAL, inset: {} }, o = { ...defaults }
-  const take = (p: Settings) => { for (const k of Object.keys(p) as (keyof Settings)[]) if (k in defaults) Object.assign(o, { [k]: p[k] ?? defaults[k] }) }; take(options)
+  const take = (p: Settings) => { for (const k of Object.keys(p) as (keyof Settings)[]) if (k in defaults) Object.assign(o, { [k]: k === 'bounce' ? +(p[k] ?? 0) : p[k] ?? defaults[k] }) }; take(options)
   const canvas = document.createElement('canvas'), x = canvas.getContext('2d')!, stage = new Stage(1, 1), move = new Motion()
   const still = matchMedia('(prefers-reduced-motion: reduce)'), css = new Map<number, string>()
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;background:var(--ascii-ground);transition:color 1ms step-start,background-color 1ms step-start'; canvas.tabIndex = 0; el.append(canvas)
@@ -765,7 +770,7 @@ function mount(el: HTMLElement, input: Input | Recipe, options: Settings = {}): 
 
   function draw() {
     const { ground, ink, tone, clear } = look(), { cols, rows, code, rgb } = stage, cw = w / cols, ch = h / rows, I = o.inset
-    stage.render(cloud, { yaw: move.yaw, pitch: move.pitch! + move.lean, t: move.t, ground, ink, tone, mono: o.mono, chars: o.chars, rescue: clear || ground !== GROUNDS[cloud.ground || '']?.ground, px: px / cw, py: py / ch, pull, from, k: grow,
+    stage.render(cloud, { yaw: move.yaw, pitch: move.pitch! + move.lean, t: move.t, ground, ink, tone, mono: o.mono, chars: o.chars, rescue: clear || ground !== GROUNDS[cloud.ground || '']?.ground, px: px / cw, py: py / ch, pull, from, k: grow, zoom: still.matches ? 1 : move.zoom,
       top: (I.top || 0) / ch, bottom: (I.bottom || 0) / ch, left: (I.left || 0) / cw, right: (I.right || 0) / cw })
     x.setTransform(dpr, 0, 0, dpr, 0, 0); if (clear) x.clearRect(0, 0, w, h); else { x.fillStyle = ground; x.fillRect(0, 0, w, h) }
     x.font = `${cw / .602}px ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace`; x.textBaseline = 'middle'
@@ -781,7 +786,7 @@ function mount(el: HTMLElement, input: Input | Recipe, options: Settings = {}): 
     if (!cloud) return
     if (!dirty && !myTurn(api, now)) return wake()
     const began = performance.now(), dt = Math.min(.08, (now - last) / 1000 || .016); last = now
-    if (!drag) move.step(dt, cloud, still.matches ? 0 : o.speed); else move.t += dt
+    if (!drag) move.step(dt, cloud, still.matches ? 0 : o.speed, still.matches ? 0 : o.bounce); else move.t += dt
     pull = mix(pull, want, 1 - Math.exp(-dt * 7)); if (grow < 1) { grow = Math.min(1, grow + dt / 1.25); if (grow === 1) from = null }
     draw(); dirty = false; live.set(api, mix(live.get(api) ?? 2, performance.now() - began, .1))
     if (on && !document.hidden && (!still.matches || drag || grow < 1 || Math.abs(pull - want) > .01 || Math.abs(move.kick) > .01)) wake(); else live.delete(api)
@@ -834,8 +839,8 @@ function play(figure: Recipe | Figure | FigureData, o: Settings = {}) {
   const quit = () => { out.write('\x1b[?25h\x1b[?1049l'); process.exit() }
   process.on('SIGINT', quit); process.on('SIGTERM', quit)
   out.write('\x1b[?1049h\x1b[?25l'); let last = performance.now()
-  setInterval(() => { const now = performance.now(); move.step(Math.min(.1, (now - last) / 1000), cloud, o.speed ?? 1); last = now
-    out.write(ansi(stage.render(cloud, { ...look, yaw: move.yaw, pitch: move.pitch, t: move.t, mono: o.mono, tone: isColor(o.color) ? o.color : null, chars: o.chars }), look.ground)) }, 33)
+  setInterval(() => { const now = performance.now(); move.step(Math.min(.1, (now - last) / 1000), cloud, o.speed ?? 1, o.bounce); last = now
+    out.write(ansi(stage.render(cloud, { ...look, yaw: move.yaw, pitch: move.pitch, t: move.t, zoom: move.zoom, mono: o.mono, tone: isColor(o.color) ? o.color : null, chars: o.chars }), look.ground)) }, 33)
 }
 
 // ───────────────────────────────────────────────────────────── to a file of its own
@@ -850,11 +855,11 @@ function toScript(source: string, name: string, recipe: Recipe, o: Settings) {
 }
 
 // The settings that differ from USUAL, and the colours as CSS.
-const settings = (o: Settings) => Object.fromEntries((['chars', 'cell', 'speed'] as const).filter(k => o[k] != null && o[k] !== USUAL[k]).map(k => [k, o[k]]))
+const settings = (o: Settings) => Object.fromEntries((['chars', 'cell', 'speed', 'bounce'] as const).filter(k => o[k] != null && o[k] !== false && o[k] !== USUAL[k]).map(k => [k, k === 'bounce' && o[k] === 1 || o[k]]))
 const colours = (o: Settings) => Object.entries({ '--ascii-color': o.color || (o.mono ? 'currentColor' : ''), '--ascii-ground': GROUNDS[o.ground || '']?.ground || (['page', 'own'].includes(o.ground!) ? '' : o.ground) }).filter((e): e is [string, string] => !!e[1])
 // The tag for a figure with these settings; with jsx, the React component.
 function toTag(figure: Input, o: Settings = {}, jsx = false) {
-  const one = ([k, v]: [string, unknown]) => typeof v === 'object' ? `${k}={${k}}` : jsx && typeof v === 'number' ? `${k}={${v}}` : `${k}="${plain(v)}"`, css = colours(o)
+  const one = ([k, v]: [string, unknown]) => v === true ? k : typeof v === 'object' ? `${k}={${k}}` : jsx && typeof v === 'number' ? `${k}={${v}}` : `${k}="${plain(v)}"`, css = colours(o)
   const all = Object.entries({ figure: jsx || typeof figure === 'string' ? figure : 'name' in figure && figure.name || 'figure', ...settings(o) }).map(one)
   if (css.length) all.push(jsx ? `style={{ ${css.map(([k, v]) => `'${k}': ${JSON.stringify(v)}`).join(', ')} }}` : `style="${plain(css.map(e => e.join(': ')).join('; '))}"`)
   return jsx ? `<SpinningAscii ${all.join(' ')} />` : `<spinning-ascii ${all.join(' ')}></spinning-ascii>`

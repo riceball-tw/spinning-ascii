@@ -66,6 +66,8 @@ export interface Options {
   cell?: number
   /** 1 is normal, 0 holds still, below 0 turns the other way. */
   speed?: number
+  /** Grows and shrinks, like the words of an old advert. true is normal, 2 goes twice as far, 0.5 half as far. */
+  bounce?: boolean | number
 }
 
 export interface Control {

@@ -23,7 +23,7 @@ Read `format.md`. Say in one line what you will build and the two or three featu
 
 On a site, the figure is normally see-through and sits on the page's own background, so choose colours that differ in brightness from that background, and set `ground` to the named ground nearest to it, or nearest to the figure's own box if it gets one. If the site has both a light and a dark look, choose mid-bright colours with some strength to them and set `ground` to the look visitors get by default; the engine shifts any colour that would vanish on the other one.
 
-**How it looks is not part of the object.** Colours come from the site's CSS, and speed, letters and size are attributes on the tag, so the same figure can look different in two places and changing it needs no rebuild. Sort the request into the two:
+**How it looks is not part of the object.** Colours come from the site's CSS, and speed, letters, size and bounce are attributes on the tag, so the same figure can look different in two places and changing it needs no rebuild. Sort the request into the two:
 
 | they say | write |
 | --- | --- |
@@ -32,6 +32,7 @@ On a site, the figure is normally see-through and sits on the page's own backgro
 | on a dark box, on blue | `--ascii-ground: #0b1736`; go much darker or much lighter than the figure's colour, in the site's light and dark look both |
 | slower, faster, not moving, the other way | `speed="0.4"`, `speed="2"`, `speed="0"`, `speed="-1"` |
 | bigger or chunkier letters, finer detail | `cell="10"`, `cell="4"` |
+| bouncing, pulsing, jumping out, like an old advert | `bounce`, gently `bounce="0.5"` |
 | only 0 and 1, only lines, our name | `chars="binary"`, `chars="lines"`, `chars="ACME "` |
 
 Put the variables in the site's own stylesheet, beside its other variables: on `:root` when they hold for every figure, on a class or a section when they do not. With neither set, a figure keeps its own colours and is see-through.
@@ -64,7 +65,7 @@ If they said where, do it. If there is a site but they did not say, propose one 
 
 ```tsx
 import { createElement, type CSSProperties, type HTMLAttributes } from 'react'
-type Props = Omit<HTMLAttributes<HTMLElement>, 'style'> & { figure: string; style?: CSSProperties & { [v: `--${string}`]: string }; chars?: string; cell?: number; speed?: number; controls?: boolean }
+type Props = Omit<HTMLAttributes<HTMLElement>, 'style'> & { figure: string; style?: CSSProperties & { [v: `--${string}`]: string }; chars?: string; cell?: number; speed?: number; bounce?: boolean | number; controls?: boolean }
 export const SpinningAscii = (props: Props) => createElement('spinning-ascii', props)
 ```
 
@@ -88,6 +89,7 @@ The rest are attributes, all optional:
 | `speed` | 1 is normal, 0 holds still with its front to the viewer, below 0 turns the other way |
 | `cell` | width of a character in pixels; by default 4 to 7, to suit the size |
 | `chars` | `all`, `classic`, `lines`, `binary`, or the characters to use |
+| `bounce` | grows and shrinks between full and about two thirds of its size; `0.5` half as far, `2` twice as far |
 | `label` | what a screen reader says |
 | `controls` | an Adjust button on the figure that opens the settings, colours included, and shows the finished tag to copy |
 

@@ -17,15 +17,15 @@ export interface SpinningAsciiProps extends Options, Omit<HTMLAttributes<HTMLDiv
 
 // <SpinningAscii figure="cat" />. Takes every <div> attribute too, and fills its parent's width at 5:4.
 // Colours are CSS: --ascii-color and --ascii-ground, on it or on anything above it.
-export const SpinningAscii = forwardRef<HTMLDivElement, SpinningAsciiProps>(function SpinningAscii({ figure = 'tree', chars, cell, speed, label, controls = false, style, ...rest }, ref) {
+export const SpinningAscii = forwardRef<HTMLDivElement, SpinningAsciiProps>(function SpinningAscii({ figure = 'tree', chars, cell, speed, bounce, label, controls = false, style, ...rest }, ref) {
   const box = useRef<HTMLDivElement>(null), fig = useRef<Running>(null), shown = useRef<string>(null), now = useRef(figure), key = typeof figure === 'string' ? figure : JSON.stringify(figure)
   now.current = figure
   useEffect(() => {
-    const running = fig.current = mount(box.current!, figure, { chars, cell, speed }); shown.current = key
+    const running = fig.current = mount(box.current!, figure, { chars, cell, speed, bounce }); shown.current = key
     return () => { running.destroy(); fig.current = null }
   }, [])
   useEffect(() => { if (fig.current && shown.current !== key) { shown.current = key; fig.current.set(figure) } }, [key])
-  useEffect(() => { fig.current?.update({ chars, cell, speed }) }, [chars, cell, speed])
+  useEffect(() => { fig.current?.update({ chars, cell, speed, bounce }) }, [chars, cell, speed, bounce])
   useEffect(() => {
     if (!controls || !fig.current) return
     const outer = box.current!.parentElement!, p = panel(fig.current, { place: outer, target: outer, code: o => toTag(now.current, o, true) }); return () => p.remove()

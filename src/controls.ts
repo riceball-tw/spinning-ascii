@@ -24,6 +24,7 @@ button:hover { border-color: var(--ink) }
 select, #own { flex: 1; min-width: 0; height: 34px; padding: 0 6px; border: 2px solid var(--line); border-radius: 0; background: var(--ground) }
 input[type=color] { width: 44px; height: 34px; padding: 2px; border: 2px solid var(--line); background: none; cursor: pointer }
 input[type=range] { width: 100%; accent-color: var(--ink) }
+input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--ink) }
 [hidden] { display: none !important }
 code { display: block; white-space: pre-wrap; margin: 8px 0 10px; padding: 8px; border: 2px solid var(--line); font: inherit; font-size: 13px; overflow-wrap: anywhere; user-select: all }
 .b { display: flex; gap: 8px }`
@@ -35,11 +36,12 @@ const HTML = `<style>${CSS}</style><button id="open" type="button" aria-expanded
 <div class="r"><label for="chars">Letters</label><span><select id="chars"><option value="all">All</option><option value="classic">Classic</option><option value="lines">Lines</option><option value="binary">0 and 1</option><option value="own">Your own</option></select><input id="own" type="text" aria-label="Your own letters" spellcheck="false"></span></div>
 <label class="r"><span>Size</span><input id="cell" type="range" min="4" max="16" step=".5"></label>
 <label class="r"><span>Speed</span><input id="speed" type="range" min="-3" max="3" step=".1"></label>
+<label class="r"><span>Bounce</span><span><input id="bounce" type="checkbox"></span></label>
 <code></code><div class="b"><button id="copy" type="button">Copy</button><button id="reset" type="button">Reset</button><button id="close" type="button">Close</button></div></div>`
 
 // place: where the button goes. target: the element whose CSS sets the colours. apply: how a
 // setting is changed. code: the text to copy.
-interface Panel { place?: Element | ShadowRoot; target?: HTMLElement; apply?: (k: keyof Options, v: string | number) => void; code?: (o: Settings) => string }
+interface Panel { place?: Element | ShadowRoot; target?: HTMLElement; apply?: (k: keyof Options, v: string | number | boolean) => void; code?: (o: Settings) => string }
 export function controls(fig: Running, { place = fig.element, target = fig.element, apply = (k, v) => fig.update({ [k]: v }), code = o => `mount(element, figure, ${JSON.stringify(settings(o))})${colours(o).map(e => `\n${e.join(': ')};`).join('')}` }: Panel = {}) {
   const host = document.createElement('div'), root = host.attachShadow({ mode: 'open' }), $ = <T extends HTMLElement = HTMLInputElement>(id: string) => root.getElementById(id) as T; root.innerHTML = HTML
   if (place === fig.element && getComputedStyle(fig.element).position === 'static') fig.element.style.position = 'relative'
@@ -53,7 +55,7 @@ export function controls(fig: Running, { place = fig.element, target = fig.eleme
     for (const i of root.querySelectorAll<HTMLInputElement>('[name=ground]')) i.checked = solid ? GROUNDS[i.value]?.ground === ground : i.value === 'page'
     $('tones').value = tones; $('color').hidden = tones !== 'one'; $('color').value = tone || ink
     $('chars').value = own ? 'own' : o.chars; $('own').hidden = !own; if (own && root.activeElement !== $('own')) $('own').value = o.chars
-    $('cell').value = String(o.cell || Math.max(4, Math.min(7, fig.element.clientWidth / 95))); $('speed').value = String(o.speed)
+    $('cell').value = String(o.cell || Math.max(4, Math.min(7, fig.element.clientWidth / 95))); $('speed').value = String(o.speed); $('bounce').checked = !!o.bounce
     root.querySelector('code')!.textContent = code(o)
   }
   // Taking a colour off uncovers one set further up the page, which `off` then hides.
@@ -75,7 +77,8 @@ export function controls(fig: Running, { place = fig.element, target = fig.eleme
   $('chars').onchange = e => set({ chars: value(e) === 'own' ? ' .:+#@' : value(e) })
   $('own').oninput = e => { if (value(e).trim()) set({ chars: value(e) }) }
   for (const k of ['cell', 'speed']) $(k).oninput = e => set({ [k]: +value(e) })
-  $('reset').onclick = () => { set({ chars: first.chars, cell: first.cell, speed: first.speed }); paint(COLOR, first.color); paint(GROUND, first.ground) }
+  $('bounce').onchange = () => set({ bounce: $('bounce').checked && (first.bounce || true) })
+  $('reset').onclick = () => { set({ chars: first.chars, cell: first.cell, speed: first.speed, bounce: first.bounce === 1 || first.bounce }); paint(COLOR, first.color); paint(GROUND, first.ground) }
   $('copy').onclick = async () => { const c = root.querySelector('code')!; try { await navigator.clipboard.writeText(c.textContent!); $('copy').textContent = 'Copied' } catch { getSelection()?.selectAllChildren(c); $('copy').textContent = 'Selected' } setTimeout(() => { $('copy').textContent = 'Copy' }, 1600) }
   show()
   return { remove() { host.remove() } }

@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build as esbuild } from 'esbuild'
-import { parse, build, check, toEmbed, toTag, Stage, FIGURES, GROUNDS, CHARSETS, type Recipe } from './src/engine.ts'
+import { parse, build, check, toEmbed, toTag, Stage, Motion, FIGURES, GROUNDS, CHARSETS, type Recipe } from './src/engine.ts'
 import type { Ball, Color, Figure, Input, Part } from './src/types.ts'
 import cat from './figures/cat.json' with { type: 'json' }
 
@@ -86,11 +86,22 @@ test('a dim figure in one colour is as bright as a pale one', () => {
   assert.ok(peak('#666666') > 225, String(peak('#666666'))); assert.ok(Math.abs(peak('#666666') - peak('#eeeeee')) < 12)
 })
 
+test('bounce swings between small and full size, also while the figure holds still, and settles when it is turned off', () => {
+  const c = build({ k: 'figure', name: 'donut' }), swing = (bounce: boolean | number) => { const m = new Motion(), all: number[] = []; for (let i = 0; i < 150; i++) { m.step(1 / 60, c, 0, bounce); all.push(m.zoom) } return [Math.min(...all), Math.max(...all), m.yaw] }
+  const [small, full, turned] = swing(true); assert.ok(small > .6 && small < .7 && full > .99 && full <= 1 && turned === 0, String([small, full, turned]))
+  assert.deepEqual(swing(1), swing(true)); assert.deepEqual(swing(0), [1, 1, 0]); assert.ok(swing(2)[0] < small && swing(99)[0] > .1)
+  const m = new Motion(); for (let i = 0; i < 40; i++) m.step(1 / 60, c, 1, 2); for (let i = 0; i < 60; i++) m.step(1 / 60, c, 1); assert.ok(m.zoom > .999)
+  const wide = (zoom: number) => Math.max(...draw({ k: 'figure', name: 'donut' }, { zoom }).text().split('\n').map(l => l.length)); assert.ok(wide(.6) < wide(1) * .7)
+})
+
 test('the tag to copy holds only what was changed, colours as CSS, and nothing can break out of it', () => {
   assert.equal(toTag('cat', { ground: 'page', color: '', mono: false, chars: 'all', cell: 0, speed: 1 }), '<spinning-ascii figure="cat"></spinning-ascii>')
   assert.equal(toTag('cat', { color: '#ff0000', mono: true, speed: .5 }), '<spinning-ascii figure="cat" speed="0.5" style="--ascii-color: #ff0000"></spinning-ascii>')
   assert.equal(toTag('cat', { mono: true, ground: 'cobalt' }), `<spinning-ascii figure="cat" style="--ascii-color: currentColor; --ascii-ground: ${GROUNDS.cobalt.ground}"></spinning-ascii>`)
   assert.equal(toTag({ name: 'mug', parts: [] }, { color: 'var(--accent)', speed: 0 }, true), `<SpinningAscii figure={figure} speed={0} style={{ '--ascii-color': "var(--accent)" }} />`)
+  assert.equal(toTag('cat', { bounce: 1 }), '<spinning-ascii figure="cat" bounce></spinning-ascii>')
+  assert.equal(toTag('cat', { bounce: true }, true), '<SpinningAscii figure="cat" bounce />')
+  assert.equal(toTag('cat', { bounce: .5 }) + toTag('cat', { bounce: false }), '<spinning-ascii figure="cat" bounce="0.5"></spinning-ascii><spinning-ascii figure="cat"></spinning-ascii>')
   assert.ok(!toTag('"><script>', { chars: '"<>', color: '"><b>' }).slice(1, -20).includes('<'))
 })
 

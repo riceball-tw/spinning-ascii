@@ -892,10 +892,10 @@ var Stage = class {
     this.rgb = new Uint8Array(cols * rows * 3);
   }
   // view: { yaw, pitch, t, ground, ink, mono, tone (the one colour, when it is not the ink), chars, left, right, top, bottom (cells kept clear),
-  //         px, py, pull (pointer, in cells, and its strength 0…1), from, k (morph source and progress) }
+  //         px, py, pull (pointer, in cells, and its strength 0…1), from, k (morph source and progress), zoom (1 fills the space) }
   render(c, view) {
     const { W, H, cols, rows, depth, id, lum, code, rgb } = this;
-    const { yaw = 0, t = 0, mono = !!view.tone, chars = "all", left = 0, right = 0, top = 0, bottom = 0, px = -99, py = -99, pull = 0, from = null, k: grow = 1 } = view, pitch = view.pitch ?? c.tilt;
+    const { yaw = 0, t = 0, mono = !!view.tone, chars = "all", left = 0, right = 0, top = 0, bottom = 0, px = -99, py = -99, pull = 0, from = null, k: grow = 1, zoom = 1 } = view, pitch = view.pitch ?? c.tilt;
     const ground = hex(view.ground), ink = hex(view.ink), tone = view.tone ? hex(view.tone) : ink, one = mono || !!view.tone, bright = lightOf(ground), paper = bright > 0.55;
     if (c.inkedAs !== view.ink) {
       c.inkedAs = view.ink;
@@ -910,7 +910,7 @@ var Stage = class {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), fw = W - (left + right) * SX, fh = H - (top + bottom) * SY;
     let reach = 0;
     for (const [r, y] of c.rim) for (const z of [r, -r]) reach = Math.max(reach, Math.abs(y * cp - z * sp) * FAR / (FAR - y * sp - z * cp));
-    const tall = c.ry * cp + c.rx * Math.abs(sp) * 0.8, scale = Math.min(fw * 0.435 / c.rx, fh * 0.43 / tall, fh * 0.48 / reach) * (c.beat ? 1 + 0.05 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 6) + 0.03 * Math.pow(Math.max(0, Math.sin(t * 4.4 - 0.9)), 6) : 1);
+    const tall = c.ry * cp + c.rx * Math.abs(sp) * 0.8, scale = zoom * Math.min(fw * 0.435 / c.rx, fh * 0.43 / tall, fh * 0.48 / reach) * (c.beat ? 1 + 0.05 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 6) + 0.03 * Math.pow(Math.max(0, Math.sin(t * 4.4 - 0.9)), 6) : 1);
     const ox = left * SX + fw / 2, oy = top * SY + fh / 2, { pos, nrm, glow, phase, rnd, n } = c, X = px * SX, Y = py * SY, r2 = (Math.min(fw, fh) * 0.2) ** 2, morph = from && grow < 1;
     const [lx, ly, lz, hx, hy, hz] = c.face > 0.4 ? FRONT_LAMP : SIDE_LAMP;
     const ease = (v) => v < 0.5 ? 4 * v * v * v : 1 - (2 - 2 * v) ** 3 / 2;
@@ -1034,14 +1034,25 @@ var Stage = class {
     return out.map((s) => s.slice(pad)).join("\n");
   }
 };
-var Motion = class {
+var Motion = class _Motion {
   yaw = 0;
   pitch = null;
   kick = 0;
   lean = 0;
   t = 0;
-  step(dt, c, speed) {
+  zoom = 1;
+  hop = 0.5;
+  // A ball thrown at the viewer: slow when it is near and large, a sharp turn when it is far and small. p is 0…1 of one bounce.
+  static zoom = (p, bounce) => 1 - 0.36 * clamp(+bounce, 0, 2.4) * (1 - 4 * p * (1 - p));
+  step(dt, c, speed, bounce = 0) {
     this.t += dt;
+    if (+bounce) {
+      this.hop = (this.hop + dt / 1.15) % 1;
+      this.zoom = _Motion.zoom(this.hop, bounce);
+    } else {
+      this.hop = 0.5;
+      this.zoom = mix(1, this.zoom, Math.exp(-dt * 12));
+    }
     const turn = speed * 0.85 * (1 - c.face * Math.cos(this.yaw)) * (1 + c.face * 0.25);
     this.yaw += (turn + this.kick) * dt;
     this.kick *= Math.exp(-dt * 2.2);
@@ -1095,11 +1106,11 @@ function pageLook(canvas) {
   }
   return { ground: toHex(bg), ink: toHex(ink), clear: true, own: from === canvas };
 }
-var USUAL = { ground: "page", color: "", mono: false, chars: "all", cell: 0, speed: 1 };
+var USUAL = { ground: "page", color: "", mono: false, chars: "all", cell: 0, speed: 1, bounce: 0 };
 function mount(el, input, options = {}) {
   const defaults = { ...USUAL, inset: {} }, o = { ...defaults };
   const take = (p) => {
-    for (const k of Object.keys(p)) if (k in defaults) Object.assign(o, { [k]: p[k] ?? defaults[k] });
+    for (const k of Object.keys(p)) if (k in defaults) Object.assign(o, { [k]: k === "bounce" ? +(p[k] ?? 0) : p[k] ?? defaults[k] });
   };
   take(options);
   const canvas = document.createElement("canvas"), x = canvas.getContext("2d"), stage = new Stage(1, 1), move = new Motion();
@@ -1184,6 +1195,7 @@ function mount(el, input, options = {}) {
       pull,
       from,
       k: grow,
+      zoom: still.matches ? 1 : move.zoom,
       top: (I.top || 0) / ch,
       bottom: (I.bottom || 0) / ch,
       left: (I.left || 0) / cw,
@@ -1229,7 +1241,7 @@ function mount(el, input, options = {}) {
     if (!dirty && !myTurn(api, now)) return wake();
     const began = performance.now(), dt = Math.min(0.08, (now - last) / 1e3 || 0.016);
     last = now;
-    if (!drag) move.step(dt, cloud, still.matches ? 0 : o.speed);
+    if (!drag) move.step(dt, cloud, still.matches ? 0 : o.speed, still.matches ? 0 : o.bounce);
     else move.t += dt;
     pull = mix(pull, want, 1 - Math.exp(-dt * 7));
     if (grow < 1) {
@@ -1396,9 +1408,9 @@ function play(figure, o = {}) {
   let last = performance.now();
   setInterval(() => {
     const now = performance.now();
-    move.step(Math.min(0.1, (now - last) / 1e3), cloud, o.speed ?? 1);
+    move.step(Math.min(0.1, (now - last) / 1e3), cloud, o.speed ?? 1, o.bounce);
     last = now;
-    out.write(ansi(stage.render(cloud, { ...look, yaw: move.yaw, pitch: move.pitch, t: move.t, mono: o.mono, tone: isColor(o.color) ? o.color : null, chars: o.chars }), look.ground));
+    out.write(ansi(stage.render(cloud, { ...look, yaw: move.yaw, pitch: move.pitch, t: move.t, zoom: move.zoom, mono: o.mono, tone: isColor(o.color) ? o.color : null, chars: o.chars }), look.ground));
   }, 33);
 }
 var json = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
@@ -1431,10 +1443,10 @@ ${source.trim()}
 play(${json(recipe2)}, ${json(o)})
 `;
 }
-var settings = (o) => Object.fromEntries(["chars", "cell", "speed"].filter((k) => o[k] != null && o[k] !== USUAL[k]).map((k) => [k, o[k]]));
+var settings = (o) => Object.fromEntries(["chars", "cell", "speed", "bounce"].filter((k) => o[k] != null && o[k] !== false && o[k] !== USUAL[k]).map((k) => [k, k === "bounce" && o[k] === 1 || o[k]]));
 var colours = (o) => Object.entries({ "--ascii-color": o.color || (o.mono ? "currentColor" : ""), "--ascii-ground": GROUNDS[o.ground || ""]?.ground || (["page", "own"].includes(o.ground) ? "" : o.ground) }).filter((e) => !!e[1]);
 function toTag(figure, o = {}, jsx = false) {
-  const one = ([k, v]) => typeof v === "object" ? `${k}={${k}}` : jsx && typeof v === "number" ? `${k}={${v}}` : `${k}="${plain(v)}"`, css = colours(o);
+  const one = ([k, v]) => v === true ? k : typeof v === "object" ? `${k}={${k}}` : jsx && typeof v === "number" ? `${k}={${v}}` : `${k}="${plain(v)}"`, css = colours(o);
   const all = Object.entries({ figure: jsx || typeof figure === "string" ? figure : "name" in figure && figure.name || "figure", ...settings(o) }).map(one);
   if (css.length) all.push(jsx ? `style={{ ${css.map(([k, v]) => `'${k}': ${JSON.stringify(v)}`).join(", ")} }}` : `style="${plain(css.map((e) => e.join(": ")).join("; "))}"`);
   return jsx ? `<SpinningAscii ${all.join(" ")} />` : `<spinning-ascii ${all.join(" ")}></spinning-ascii>`;

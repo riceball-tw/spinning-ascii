@@ -24,7 +24,7 @@ Then ask:
 /spin-create a lighthouse, in my hero section
 ```
 
-Say how it should look too: `/spin-create a lighthouse, all in our accent colour, turning slowly`. Colours come from your CSS, and speed, letters and size are attributes on the tag, so one figure can look different in two places and changing it needs no rebuild.
+Say how it should look too: `/spin-create a lighthouse, all in our accent colour, turning slowly`. Colours come from your CSS, and speed, letters, size and bounce are attributes on the tag, so one figure can look different in two places and changing it needs no rebuild.
 
 The agent writes the object as a small JSON file, looks at it from six sides, fixes it, and puts the tag in your page. There is nothing to install. All your figures go into **one** `spinning-ascii.js`, with the engine in it once, so ten figures cost about 26 KB, not ten engines.
 
@@ -54,7 +54,7 @@ const fig = mount(document.getElementById('box'), 'cat')
 fig.set('donut'); fig.update({ speed: 2 }); fig.destroy()
 ```
 
-In a terminal: `npx spinning-ascii cat`.
+In a terminal: `npx spinning-ascii cat`, with `--ground cobalt` or `--bounce` if you like.
 
 ### TypeScript
 
@@ -112,6 +112,7 @@ The same names everywhere: attributes on the tag, props in React, options for `m
 | `speed` | 1 is normal, 0 holds still, below 0 turns the other way |
 | `cell` | width of one character in pixels; by default 4 to 7, to suit the size |
 | `chars` | `all`, `classic`, `lines`, `binary`, or the characters to use |
+| `bounce` | grows and shrinks, like the words of an old advert; `0.5` half as far, `2` twice as far |
 | `label` | the accessible name |
 | `controls` | an Adjust button on the figure: change these and the colours by hand, then copy the code |
 
