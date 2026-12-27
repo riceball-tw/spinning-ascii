@@ -233,6 +233,19 @@ textarea { display: block; width: 100%; height: 440px; padding: 16px 2ch; border
 #stage { flex: 1; position: relative; min-height: max(300px, 46svh) }
 #stage spinning-ascii { position: absolute; inset: 0; aspect-ratio: auto }
 #stage noscript { display: block; text-align: center }
+/* while an AI draws: a computer on the left, and a bubble with what it thinks, and then with what it builds */
+#stage { --beside: 35%; --edge: max(20px, 2.4vw, 50% - 700px) }
+#bubble { display: none; position: absolute; left: var(--beside); right: var(--edge); top: 16%; min-height: 156px; border: 2px solid var(--line); padding: 22px 3ch }
+#bubble .title { position: absolute; top: -14px; left: 1ch; height: 26px; line-height: 26px; padding: 0 1ch; background: var(--ground); color: var(--soft) }
+#bubble::before { content: '<' / ''; position: absolute; left: -.29em; top: 50px; width: .3em; overflow: hidden; background: var(--ground); color: var(--line); font-size: 60px; line-height: 40px }
+#thought { margin: 0; max-width: none; font-size: 32px; line-height: 36px }
+#thought::after { content: ''; display: inline-block; width: 1ch; height: .72em; margin-left: .1em; background: var(--ink) }
+.busy #bubble { display: block }
+.busy > spinning-ascii:not(#worker) { visibility: hidden }
+.building #bubble { top: 16px; bottom: 2px }
+.building #thought { display: none }
+.building > spinning-ascii:not(#worker) { visibility: visible; left: calc(var(--beside) + 2ch); right: calc(var(--edge) + 2ch); top: 32px; bottom: 12px }
+#stage #worker { left: var(--edge); right: calc(100% - var(--beside) + 3ch); width: auto }
 .over #stage { outline: 2px dashed var(--ink); outline-offset: -10px }
 .over #stage::after { content: 'drop the picture'; position: absolute; inset: 0; display: grid; place-items: center }
 .desk { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 5ch; align-items: end; padding-inline: max(20px, 2.4vw, 50% - 700px) }
@@ -249,7 +262,11 @@ textarea { display: block; width: 100%; height: 440px; padding: 16px 2ch; border
 @keyframes blink { 50% { opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .cursor::after { animation: none } }
 #read { max-width: none; margin: 0 0 8px; min-height: 26px; max-height: 104px; overflow-y: auto; white-space: pre-line; overflow-wrap: anywhere }
-#ask { display: flex; flex-wrap: wrap; gap: 0 2ch; margin-bottom: 8px }
+#ask { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2ch; margin-bottom: 8px }
+#with { flex-basis: 100% }
+#working { white-space: pre }
+#ask:not(.busy) #working, #ask.busy > :not(#make, #working) { display: none }
+.desk #with .choices { gap: 0 }
 #change { flex: 0 1 34ch; height: 26px; padding: 0; border: 0; border-bottom: 2px solid var(--line); background: none; outline: 0 }
 #change:focus { border-color: var(--ink) }
 .desk section .choices { gap: 0 2ch }
@@ -294,6 +311,17 @@ textarea { display: block; width: 100%; height: 440px; padding: 16px 2ch; border
   .steps .code { margin-top: 18px }
   .steps .code:first-child { margin-top: 13px }
   .steps pre { padding-block: 10px 6px }
+}
+/* no room for two side by side: the computer stands below what it says */
+@media (max-width: 700px) {
+  #stage { --beside: 20px; --edge: 20px }
+  #bubble { top: 14px; min-height: 0; height: 42%; padding: 14px 2ch }
+  .building #bubble { top: 14px; bottom: auto; height: 52% }
+  #bubble::before { content: 'v' / ''; left: 50%; top: auto; bottom: -15px; width: auto; height: 26px; font-size: 44px; line-height: 30px }
+  #thought { font-size: 24px; line-height: 27px }
+  .building > spinning-ascii:not(#worker) { top: 24px; bottom: auto; height: calc(52% - 14px) }
+  #stage #worker { left: 0; right: 0; top: calc(42% + 26px); bottom: 0 }
+  #stage.building #worker { top: calc(52% + 26px) }
 }
 @media (max-width: 600px) {
   :root { --in: 2ch; --sub: 1ch }

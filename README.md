@@ -28,7 +28,7 @@ Say how it should look too: `/spin-create a lighthouse, all in our accent colour
 
 The agent writes the object as a small JSON file, looks at it from six sides, fixes it, and puts the tag in your page. There is nothing to install. All your figures go into **one** `spinning-ascii.js`, with the engine in it once, so ten figures cost about 26 KB, not ten engines.
 
-No coding agent? Open `index.html`, the studio, type the thing, and press **build it as an object**. It gives you a prompt for any AI; paste the answer back. The studio also turns what is on show into a link to share, a GIF, a web page, a terminal program or one tag for your site.
+No coding agent? Open [the studio](https://riceball-tw.github.io/spinning-ascii/studio/), type the thing, and press **build it as an object**. Sign in to OpenRouter, where some AIs are free, and it is drawn on the spot. Or copy the prompt, give it to any AI you already use, and paste the answer back; that also works in `index.html`, the same studio as one file. The studio also turns what is on show into a link to share, a GIF, a web page, a terminal program or one tag for your site.
 
 ## As a package
 
