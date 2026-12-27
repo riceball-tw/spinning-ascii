@@ -1,0 +1,20 @@
+---
+// Where OpenRouter sends the second window back to, after the visitor signed in for the studio. See scripts/ai.ts.
+import { url } from '../url'
+---
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href={url('/icon.svg')} />
+    <title>Back to the studio | Spinning ASCII</title>
+    <style is:inline>:root { color-scheme: light dark } body { margin: 24px; font: 18px/1.5 ui-monospace, monospace }</style>
+  </head>
+  <body>
+    <p id="said" role="status">Going back to the studio...</p>
+    <script>import '../scripts/connect'</script>
+  </body>
+</html>

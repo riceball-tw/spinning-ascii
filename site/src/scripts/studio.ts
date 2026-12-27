@@ -4,15 +4,17 @@ import type { Figure as Typed, FigureData, Input, Mask, Options } from 'spinning
 import type { SpinningAsciiElement } from 'spinning-ascii/tag'
 import 'spinning-ascii/tag'
 import { GROUNDS, parse, type Look as Colours, type Running, type Settings } from '../../../src/engine.ts'
+import { ask, signedIn, signIn, Trouble, type Ask, type Model } from './ai'
 import { $ } from './dom'
 import { fromLink, toLink } from './link'
 import { borrow, ground, look, wear } from './look'
 import { ownGround } from './own'
+import { watch } from './progress'
 
 type Figure = Typed | FigureData
 type Data = Figure | Mask
 const at = <T extends HTMLElement = HTMLButtonElement>(id: string) => document.getElementById(id) as T
-const line = at<HTMLInputElement>('say'), change = at<HTMLInputElement>('change'), note = at('read'), ask = at('ask'), make = at('make'), forget = at('forget'), tries = at('tries')
+const line = at<HTMLInputElement>('say'), change = at<HTMLInputElement>('change'), note = at('read'), wish = at('ask'), make = at('make'), byHand = at('by-hand'), forget = at('forget'), tries = at('tries')
 const tell = (t: string) => { note.textContent = t }, framed = self !== top, small = innerWidth <= 900, phone = 'share' in navigator && matchMedia('(pointer: coarse)').matches
 
 const box = at('stage'), stage = document.createElement('spinning-ascii') as SpinningAsciiElement
@@ -50,7 +52,7 @@ async function address() {
 
 /** Reads what was typed. */
 function say(text: string) {
-  busy?.abort()
+  leave()
   const known = Object.hasOwn(mine, key(text)) ? mine[key(text)] : undefined, p = known ? undefined : parse(text)
   offer(text, known ?? p)
   if (known) return show(known, key(text), 'parts' in known ? parts(known) : 'Your picture.')
@@ -64,21 +66,33 @@ const type = (text: string) => { put(text); say(text) }
 const put = (text: string) => { line.value = text; at('mirror').textContent = text }
 
 // ── things nobody has drawn yet
-// On claude.ai the page asks the visitor's own Claude. Anywhere else it hands over a prompt for any AI, and the answer is pasted into the line at the top.
-type Claude = (talk: { role: string; content: string }[], options: object) => Promise<{ text: string }>
-let busy: AbortController | null = null, claude: Claude | null = null, subject = ''
+// On claude.ai the page asks the visitor's own Claude. On the site it asks the AI they choose, once they have signed in to OpenRouter.
+// Everywhere, and in a copy opened from disk nothing else, it hands over a prompt for any AI, and the answer is pasted back.
+let busy: AbortController | null = null, claude: Ask | null = null, subject = ''
+const leave = () => { if (busy) { busy.abort(); busy = null; rest() } } // for something else, which then has the word
+let seen: ReturnType<typeof watch> | null = null
+/** Back from an AI at work to what was on show. */
+function rest() { seen?.stop(); seen = null; if (stage.figure !== what) stage.figure = what as Input }
+// It takes a while, so the tab says when it is done to somebody who went to another one.
+const PAGE = document.title, tab = (text = PAGE) => { document.title = text }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy) tab() })
+const canSignIn = !framed && isSecureContext && !document.documentElement.dataset.home, model = () => $<HTMLInputElement>('[name=ai]:checked')!.value as Model
 const brief = () => at('format').textContent!.trim(), asData = () => { const p = typeof what === 'string' ? parse(what) : what; return p && 'parts' in p ? p : null }
 
 function offer(text: string, p?: ReturnType<typeof parse> | Data) {
-  const words = !!p && 'k' in p && p.k === 'text', scene = !!p && 'parts' in p
-  ask.hidden = !(words || scene); change.hidden = !scene; change.value = ''; subject = words && 'text' in p! ? p.text : text
+  const words = !!p && 'k' in p && p.k === 'text', scene = !!p && 'parts' in p, able = !!claude || canSignIn
+  wish.hidden = !(words || scene); change.hidden = !scene; change.value = ''; subject = words && 'text' in p! ? p.text : text
   forget.hidden = !Object.hasOwn(mine, key(text))
-  make.textContent = scene ? claude ? 'change it' : 'copy the prompt for that' : claude ? 'build it as an object' : 'build it as an object, with any AI'
+  make.hidden = !able; make.textContent = scene ? 'change it' : 'build it as an object'
+  byHand.hidden = !!claude; byHand.textContent = able ? 'copy the prompt' : scene ? 'copy the prompt for that' : 'copy the prompt to build it as an object'
+  at('with').hidden = !!claude || !canSignIn; price()
 }
-function keep(figure: Figure, from = '') {
+const price = () => { at('price').textContent = model() === 'free' ? 'costs nothing' : 'paid from your OpenRouter credit' }
+at('with').onchange = price
+function keep(figure: Figure, from = '', cost = 0) {
   const name = key(String(figure.name || from || 'figure')).slice(0, 40) || 'figure', { k, ...data } = figure as Figure & { k?: string }
   delete mine[name]; mine[name] = { ...data, name }; for (const old of Object.keys(mine).slice(0, -24)) delete mine[old]
-  store(MINE, mine); put(name); list(); offer(name, mine[name]); show(mine[name], name, `${parts(figure)} It is yours now: type “${name}” to get it back.`)
+  store(MINE, mine); put(name); list(); offer(name, mine[name]); show(mine[name], name, `${parts(figure)} It is yours now: type “${name}” to get it back.${cost ? ` It cost ${cost < .01 ? 'less than a cent' : `$${cost.toFixed(2)}`}.` : ''}`)
 }
 function request() {
   const scene = !change.hidden && asData(), want = change.value.trim()
@@ -88,23 +102,31 @@ function request() {
     : `${brief()}\n\n---\nBuild this: ${subject}\nAnswer with the JSON object and nothing else.`
 }
 // Not a form: a page held in a frame, as on claude.ai, may not be allowed to send one.
-change.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) make.click() }
+change.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); (make.hidden ? byHand : make).click() } } // or the same key would press the button that gets the focus
+byHand.onclick = () => { leave(); const prompt = request(); if (prompt) copy(prompt, 'Prompt copied. Give it to Claude, ChatGPT or any other AI, copy its whole answer, and paste it anywhere on this page.') }
 make.onclick = async () => {
   if (busy) return busy.abort()
   const prompt = request(); if (!prompt) return
-  if (!claude) return copy(prompt, 'Prompt copied. Give it to Claude, ChatGPT or any other AI, then paste its whole answer into the line above.')
-  const run = busy = new AbortController(), said = make.textContent, talk = [{ role: 'user', content: prompt }], changing = !change.hidden; make.textContent = 'stop'; tell('Claude is thinking about the shape...')
+  const run = busy = new AbortController(), said = make.textContent, talk = [{ role: 'user', content: prompt }], changing = !change.hidden, from = changing ? title : subject, chosen = model(), who = claude ? 'Claude' : chosen === 'free' ? 'The AI' : chosen; make.textContent = 'stop'
+  let began = false
   try {
+    if (!claude && !signedIn()) { tell('Sign in to OpenRouter in the window that opens. It lets this page ask the AI from your own account, until you close or reload the page.'); await signIn(run.signal) }
+    if (run.signal.aborted) return
+    if (document.activeElement === change) make.focus()
+    const work = seen = watch(who, changing ? change.value.trim() : from, stage, tell); began = true; tab(`Building ${from}...`); const answer = claude ?? ask(chosen); let spent = 0
     for (let turn = 0; ; turn++) {
-      const { text } = await claude(talk, { signal: run.signal, cache: false, modelTier: 'complex', onText: ({ text }: { text: string }) => { const n = (text.match(/"shape"/g) || []).length; if (n) tell(`Claude is building: ${n} parts so far...`) } })
+      const { text, cost = 0 } = await answer(talk, { signal: run.signal, onText: work.said })
       if (run.signal.aborted) return
-      const p = parse(text)
-      if (p?.k === 'scene') { busy = null; keep(p, changing ? title : subject); return }
-      if (turn) return tell('Claude’s answer could not be built. Try again, or describe it more simply.')
-      talk.push({ role: 'assistant', content: text }, { role: 'user', content: `That could not be built:\n${p?.k === 'bad' ? p.why : 'It was not a JSON object with "parts".'}\nAnswer with the whole corrected JSON object and nothing else.` }); tell('Fixing a mistake in the drawing...')
+      const p = parse(text); spent += cost
+      if (p?.k === 'scene') { busy = null; keep(p, from, spent); rest(); return }
+      if (turn) return tell(`The answer could not be built. Try again, ${claude ? 'or describe it more simply' : 'describe it more simply, or choose another AI'}.`)
+      talk.push({ role: 'assistant', content: text }, { role: 'user', content: `That could not be built:\n${p?.k === 'bad' ? p.why : 'It was not a JSON object with "parts".'}\nAnswer with the whole corrected JSON object and nothing else.` }); work.again()
     }
-  } catch (err) { const code = (err as { code?: string })?.code; tell(run.signal.aborted ? 'Stopped.' : code === 'not_granted' ? 'Claude was not allowed to help here.' : code === 'rate_limited' ? 'Claude is busy for you right now. Try again in a while.' : 'Claude could not answer. Try again.') }
-  finally { if (busy === run) busy = null; if (make.textContent === 'stop') make.textContent = said }
+  } catch (err) {
+    const code = (err as { code?: string })?.code
+    if (busy === run) tell(run.signal.aborted ? 'Stopped.' : err instanceof Trouble ? err.message : code === 'not_granted' ? 'Claude was not allowed to help here.' : code === 'rate_limited' ? 'Claude is busy for you right now. Try again in a while.' : `${who} could not answer. Try again.`)
+  }
+  finally { if (busy === run) { busy = null; rest() } if (!busy) tab(document.hidden && began ? `Done: ${from}` : PAGE); if (make.textContent === 'stop') make.textContent = said }
 }
 forget.onclick = () => { delete mine[key(line.value)]; store(MINE, mine); list(); type('tree'); line.focus() }
 
@@ -141,7 +163,11 @@ async function picture(file?: File) {
 addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over') })
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over') })
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); picture(e.dataTransfer?.files[0]) })
-addEventListener('paste', e => { const f = e.clipboardData?.files[0]; if (f) { e.preventDefault(); picture(f) } })
+addEventListener('paste', e => {
+  const f = e.clipboardData?.files[0]; if (f) { e.preventDefault(); return picture(f) }
+  const text = e.clipboardData?.getData('text') ?? '' // an AI's answer, wherever on the page it was pasted
+  if (/"parts"\s*:/.test(text) && e.target !== line) { e.preventDefault(); type(text) }
+})
 
 // ── passing it on
 async function copy(text: string, done: string) { try { await navigator.clipboard.writeText(text); tell(done) } catch { tell('The browser would not allow copying.') } }
@@ -202,7 +228,7 @@ if (phone) at('link').textContent = 'send link'
 document.documentElement.addEventListener('worn', () => { if (stage.isConnected) address() })
 const canAsk = (globalThis as { claude?: { use?(what: string): Promise<any> } }).claude
 canAsk?.use?.('downloads').then(d => { downloads = d }, () => {})
-canAsk?.use?.('sample').then(s => { claude = s; if (s && !busy) offer(line.value, asData() ?? parse(line.value)) }, () => {})
+canAsk?.use?.('sample').then(s => { claude = s && ((talk, options) => s(talk, { ...options, cache: false, modelTier: 'complex' })); if (s && !busy) offer(line.value, asData() ?? parse(line.value)) }, () => {})
 
 async function open() {
   const came = await fromLink(location.hash); let last: string | undefined; try { last = JSON.parse(localStorage.getItem(LAST) ?? '{}').say } catch {}

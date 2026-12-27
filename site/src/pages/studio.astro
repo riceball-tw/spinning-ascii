@@ -1,17 +1,19 @@
 ---
 // One big figure, one line to type on, and the ways to pass it on. What is on show is always in the address, so that is the link to share.
+import Choice from '../components/Choice.astro'
 import Look from '../components/Look.astro'
 import { CDN, format } from '../data'
 import Page from '../layouts/Page.astro'
+import { AIS } from '../scripts/ai'
 ---
 <Page title="Studio" description="Type anything and watch it spin as a solid object drawn in ASCII. Then share the link, put it on your own site, or download it as a GIF, a web page or a terminal program.">
   <h1 class="sr">The studio</h1>
-  <div id="stage" data-follow><noscript>The studio needs JavaScript. The rest of the site does not.</noscript></div>
+  <div id="stage" data-follow><noscript>The studio needs JavaScript. The rest of the site does not.</noscript><div id="bubble" aria-hidden="true"><span class="title"></span><p id="thought"></p></div></div>
   <div class="desk js-only">
     <section aria-label="What to spin">
       <label class="prompt"><span aria-hidden="true">&gt;</span><input id="say" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="What to spin" placeholder="type anything" /><span class="cursor" aria-hidden="true"><span id="mirror"></span></span></label>
       <p id="read" role="status"></p>
-      <div id="ask" role="group" aria-label="Have an AI draw it" hidden><input id="change" type="text" aria-label="What to change" placeholder="change it: make it red" autocomplete="off" enterkeyhint="go" hidden /><button id="make" type="button" class="link"></button><button id="forget" type="button" class="link" hidden>forget it</button></div>
+      <div id="ask" role="group" aria-label="Have an AI draw it" hidden><input id="change" type="text" aria-label="What to change" placeholder="change it: make it red" autocomplete="off" enterkeyhint="go" hidden /><button id="make" type="button" class="link"></button><button id="by-hand" type="button" class="link" title="For the AI you already use: paste its answer here"></button><button id="forget" type="button" class="link" hidden>forget it</button><span id="working" aria-hidden="true"></span><div id="with"><Choice name="ai" label="With" of={AIS.map(a => [a, a])}><output id="price"></output></Choice></div></div>
       <div class="field"><span class="label" id="try">Try</span><span class="choices" id="tries" role="group" aria-labelledby="try"></span></div>
       <div class="field"><span class="label" id="share">Share</span><span class="choices" role="group" aria-labelledby="share"><button type="button" class="link" id="link" title="Whoever opens it sees exactly this">copy link</button><button type="button" class="link" id="text" title="This one frame, as characters">copy as text</button></span></div>
       <div class="field"><span class="label" id="embed">Embed</span><span class="choices" role="group" aria-labelledby="embed"><button type="button" class="link" id="html" data-src={CDN} title="Two lines to paste into your own web page">copy HTML</button><button type="button" class="link" id="frame" title="For places that take no scripts">copy iframe</button></span></div>
