@@ -949,13 +949,15 @@ var Stage = class {
     const tall = c.ry * cp + c.rx * Math.abs(sp) * 0.8, scale = zoom * Math.min(fw * 0.435 / c.rx, fh * 0.43 / tall, fh * 0.48 / reach) * (c.beat ? 1 + 0.05 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 6) + 0.03 * Math.pow(Math.max(0, Math.sin(t * 4.4 - 0.9)), 6) : 1);
     const ox = left * SX + fw / 2, oy = top * SY + fh / 2, { pos, nrm, glow, phase, rnd, n } = c, X = px * SX, Y = py * SY, r2 = (Math.min(fw, fh) * 0.2) ** 2, morph = from && grow < 1;
     const [lx, ly, lz, hx, hy, hz] = c.face > 0.4 ? FRONT_LAMP : SIDE_LAMP;
+    const inside = (x, y, w, h) => clamp(Math.min(x / w, 1 - x / w, y / h, 1 - y / h) * 7, 0, 1);
     const ease = (v) => v < 0.5 ? 4 * v * v * v : 1 - (2 - 2 * v) ** 3 / 2;
     for (let i = 0, j = 0; i < n; i++, j += 3) {
       const nx = nrm[j], ny = nrm[j + 1], nz = nrm[j + 2], a1 = nx * cy + nz * sy, a2 = -nx * sy + nz * cy;
       const mz = ny * sp + a2 * cp, g = glow[i];
-      let away = 0, x = pos[j], y = pos[j + 1], z = pos[j + 2];
+      let away = 0, stray = 0, x = pos[j], y = pos[j + 1], z = pos[j + 2];
       if (morph) {
         const q = ease(clamp(grow * 1.7 - rnd[i] * 0.7, 0, 1)), s = i * 7919 % from.n * 3, f2 = Math.sin(q * Math.PI) * (0.1 + rnd[i] * 0.25);
+        stray = f2;
         x = mix(from.pos[s], x, q) + nx * f2;
         y = mix(from.pos[s + 1], y, q) + ny * f2;
         z = mix(from.pos[s + 2], z, q) + nz * f2;
@@ -967,7 +969,7 @@ var Stage = class {
         const dx = X0 - X, dy = Y0 - Y, e = dx * dx + dy * dy;
         if (e < r2) {
           const h = 1 - e / r2;
-          away = h * h * pull * (0.05 + rnd[i] ** 4 * 1.5);
+          stray = away = h * h * pull * (0.05 + rnd[i] ** 4 * 1.5);
           u += a1 * away;
           v += (ny * cp - a2 * sp) * away;
           w += mz * away;
@@ -976,6 +978,7 @@ var Stage = class {
           Y0 = oy - v * f;
         }
       }
+      if (stray > 0.02 && i * 0.618034 % 1 > inside(X0, Y0, W, H) ** 2 + Math.max(0, 1 - stray * 6)) continue;
       let l;
       if (g) l = Math.min(1, phase[i] < 0 ? g : g * (0.62 + 0.38 * Math.sin(t * 2.6 + phase[i])));
       else {
@@ -1038,7 +1041,8 @@ var Stage = class {
     const seen = (C, R, d) => C >= 0 && R >= 0 && C < cols && R < rows && depth[(R * SY + 4) * W + C * SX + 2] < d + 0.02;
     for (const s of c.sprites) {
       const y = ((s.y - s.v * t) % 3.2 + 3.2) % 3.2 - 1.6, [C, R, d] = spot(s.x + (s.v ? 0.06 * Math.sin(t + s.w) : 0), y, s.z);
-      if (d < FAR - 0.8 && seen(C, R, d)) put(C, R, s.ch.charCodeAt(0), tone, clamp(0.45 + d * 0.16 + (s.v ? 0 : 0.25 * Math.sin(t * 1.5 + s.w)), 0.2, 1));
+      const a = clamp(0.45 + d * 0.16 + (s.v ? 0 : 0.25 * Math.sin(t * 1.5 + s.w)), 0.2, 1) * inside(C + 0.5, R + 0.5, cols, rows);
+      if (a > 0.06 && d < FAR - 0.8 && seen(C, R, d)) put(C, R, s.ch.charCodeAt(0), tone, a);
     }
     const marks = (Object.hasOwn(CHARSETS, chars) ? CHARSETS[chars] ?? "" : chars).replace(/\s/g, "");
     for (const [from2, a] of [[c, grow], [morph ? view.from : null, 1 - grow]]) from2?.sparks.forEach((s, i) => {

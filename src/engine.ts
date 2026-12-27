@@ -618,20 +618,23 @@ class Stage {
     const tall = c.ry * cp + c.rx * Math.abs(sp) * .8, scale = zoom * Math.min(fw * .435 / c.rx, fh * .43 / tall, fh * .48 / reach) * (c.beat ? 1 + .05 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 6) + .03 * Math.pow(Math.max(0, Math.sin(t * 4.4 - .9)), 6) : 1)
     const ox = left * SX + fw / 2, oy = top * SY + fh / 2, { pos, nrm, glow, phase, rnd, n } = c, X = px * SX, Y = py * SY, r2 = (Math.min(fw, fh) * .2) ** 2, morph = from && grow < 1
     const [lx, ly, lz, hx, hy, hz] = c.face > .4 ? FRONT_LAMP : SIDE_LAMP
+    // How far from the nearest edge, from 0 on it to 1 a seventh of the way in. What is loose goes out before it gets there, so the edge never shows.
+    const inside = (x: number, y: number, w: number, h: number) => clamp(Math.min(x / w, 1 - x / w, y / h, 1 - y / h) * 7, 0, 1)
     const ease = (v: number) => v < .5 ? 4 * v * v * v : 1 - (2 - 2 * v) ** 3 / 2
 
     for (let i = 0, j = 0; i < n; i++, j += 3) {
       const nx = nrm[j], ny = nrm[j + 1], nz = nrm[j + 2], a1 = nx * cy + nz * sy, a2 = -nx * sy + nz * cy
       const mz = ny * sp + a2 * cp, g = glow[i]
-      let away = 0, x = pos[j], y = pos[j + 1], z = pos[j + 2]
-      if (morph) { const q = ease(clamp(grow * 1.7 - rnd[i] * .7, 0, 1)), s = (i * 7919 % from.n) * 3, f = Math.sin(q * Math.PI) * (.1 + rnd[i] * .25)
+      let away = 0, stray = 0, x = pos[j], y = pos[j + 1], z = pos[j + 2]
+      if (morph) { const q = ease(clamp(grow * 1.7 - rnd[i] * .7, 0, 1)), s = (i * 7919 % from.n) * 3, f = Math.sin(q * Math.PI) * (.1 + rnd[i] * .25); stray = f
         x = mix(from.pos[s], x, q) + nx * f; y = mix(from.pos[s + 1], y, q) + ny * f; z = mix(from.pos[s + 2], z, q) + nz * f }
       else if (mz < -.05 && !g) continue
       let u = x * cy + z * sy, w = -x * sy + z * cy, v = y * cp - w * sp; w = y * sp + w * cp
       let f = FAR / (FAR - w) * scale, X0 = ox + u * f, Y0 = oy - v * f
       if (pull > .01) { const dx = X0 - X, dy = Y0 - Y, e = dx * dx + dy * dy
-        if (e < r2) { const h = 1 - e / r2; away = h * h * pull * (.05 + rnd[i] ** 4 * 1.5)
+        if (e < r2) { const h = 1 - e / r2; stray = away = h * h * pull * (.05 + rnd[i] ** 4 * 1.5)
           u += a1 * away; v += (ny * cp - a2 * sp) * away; w += mz * away; f = FAR / (FAR - w) * scale; X0 = ox + u * f; Y0 = oy - v * f } }
+      if (stray > .02 && i * .618034 % 1 > inside(X0, Y0, W, H) ** 2 + Math.max(0, 1 - stray * 6)) continue
       let l
       if (g) l = Math.min(1, phase[i] < 0 ? g : g * (.62 + .38 * Math.sin(t * 2.6 + phase[i])))
       else {
@@ -670,7 +673,7 @@ class Stage {
     const spot = (x: number, y: number, z: number): V => { const u = x * cy + z * sy, w = -x * sy + z * cy, d = y * sp + w * cp, f = FAR / (FAR - d) * scale; return [Math.floor((ox + u * f) / SX), Math.floor((oy - (y * cp - w * sp) * f) / SY), d] }
     const seen = (C: number, R: number, d: number) => C >= 0 && R >= 0 && C < cols && R < rows && depth[(R * SY + 4) * W + C * SX + 2] < d + .02
     for (const s of c.sprites) { const y = ((s.y - s.v * t) % 3.2 + 3.2) % 3.2 - 1.6, [C, R, d] = spot(s.x + (s.v ? .06 * Math.sin(t + s.w) : 0), y, s.z)
-      if (d < FAR - .8 && seen(C, R, d)) put(C, R, s.ch.charCodeAt(0), tone, clamp(.45 + d * .16 + (s.v ? 0 : .25 * Math.sin(t * 1.5 + s.w)), .2, 1)) }
+      const a = clamp(.45 + d * .16 + (s.v ? 0 : .25 * Math.sin(t * 1.5 + s.w)), .2, 1) * inside(C + .5, R + .5, cols, rows); if (a > .06 && d < FAR - .8 && seen(C, R, d)) put(C, R, s.ch.charCodeAt(0), tone, a) }
 
     // Sparks: a stream of characters, in their own colours. Those of the last figure go out while the next one comes together.
     const marks = (Object.hasOwn(CHARSETS, chars) ? CHARSETS[chars] ?? '' : chars).replace(/\s/g, '')

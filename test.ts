@@ -82,6 +82,14 @@ test('sparks stream up, fall when told to, keep to their cone and wear their col
   assert.match(why({ count: 1.5 }), /"count" must be/); assert.match(why({ chars: ' ' }), /"chars" must be/); assert.match(why({ size: [1, 1] }), /sparks needs "size"/); assert.match(why({ count: 400, repeat: { around: 20 } }), /4000/); assert.match(why({}), /something solid/)
 })
 
+test('what is loose goes out before the edge, and the figure itself is left alone', () => {
+  const ufo = build(parse(read('figures/ufo.json')) as Recipe), bare = { ...ufo, sprites: [], sparks: [] }, at = (view: object) => new Stage(95, 44).render(bare, { ...GROUNDS.coal, yaw: 0, t: 1, ...view })
+  const column = (s: Stage, x: number) => { let n = 0; for (let y = 0; y < s.H; y++) for (let k = 0; k < 8; k++) if (s.id[y * s.W + x + k] >= 0) n++; return n }
+  const pulled = at({ px: 10, py: 17, pull: 1 }); assert.ok(column(pulled, 40) > 60 && column(pulled, 0) < 4, `${column(pulled, 40)} inside, ${column(pulled, 0)} at the edge`)
+  assert.equal(at({ px: 10, py: 17, pull: 0 }).text(), at({}).text()); assert.ok(column(at({}), 48) > 20) // still, it reaches into the part where loose pieces go out
+  const tree = build({ k: 'figure', name: 'tree' }), s = new Stage(95, 44).render(tree, { ...GROUNDS.coal, yaw: 0, t: 1 }); for (let r = 0; r < s.rows; r++) assert.ok(s.code[r * s.cols] === 32 && s.code[r * s.cols + s.cols - 1] === 32)
+})
+
 test('no figure is cut off at the top or the foot, whatever its width and tilt', () => {
   const all = readdirSync(at('figures')).map(f => parse(read(`figures/${f}`)) as Recipe).concat(Object.keys(FIGURES).map(name => ({ k: 'figure', name })), [{ k: 'scene', tilt: 40, parts: [{ shape: 'cylinder', size: [2, .3] }, { shape: 'ball', size: .4, at: [0, .8, 0] }] }])
   for (const r of all) for (const yaw of [0, .8, 1.6, 2.4, 3.2]) { const c = build(r), s = new Stage(70, 28).render({ ...c, sprites: [], labels: [] }, { ...GROUNDS.coal, yaw }), edge = (from: number) => s.id.subarray(from * s.W, (from + 3) * s.W).filter(i => i >= 0).length // the last dots are never drawn on, so look at three rows
