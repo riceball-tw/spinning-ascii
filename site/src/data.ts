@@ -52,7 +52,7 @@ const SORTED: Record<string, string> = {
   'Useful on a page': 'padlock, key, light bulb, envelope, hourglass, server, satellite, trophy, coin, rubber duck, ghost',
   'Food and good company': 'cat, coffee machine, burger, ramen, ice cream, donut, mushroom, cactus, bonsai, guitar, dice',
   'A night out': 'jukebox, disco ball, carousel, popcorn, projector, gumball machine',
-  'Seasons and days': 'tree, snowman, pumpkin, skull, gift, cake, heart',
+  'Seasons and days': 'tree, snowman, snow globe, pumpkin, skull, gift, cake, heart',
   'Adventure': 'treasure chest, pirate ship, submarine, sword, magic lamp, volcano, tornado, camper van, campfire, castle, dinosaur',
   'Far away': 'rocket, astronaut, ufo, planet, black hole, hot air balloon, diamond, helix',
 }

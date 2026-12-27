@@ -23,8 +23,8 @@ interface Solid extends Placed {
   /** Above 0 the part is a lamp. */
   glow?: number
   blink?: boolean
-  /** Metal shines in hard bands. Left out, it is matt. A lamp has none. */
-  material?: 'metal'
+  /** Glass shows what is inside it, metal shines in hard bands. Left out, it is matt. A lamp has none. */
+  material?: 'glass' | 'metal'
   rough?: number
   stripe?: { color: Color; every: number; axis?: Axis }
 }

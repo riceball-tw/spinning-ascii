@@ -469,8 +469,9 @@ var PARTS = {
   label: { needs: { text: [(v) => typeof v === "string" && v.length > 0, "some text"] }, reach: () => ends([0, 0, 0]) },
   sparks: { needs: { size: [(v) => isVec(3)(v) && v[0] >= 0 && v[1] >= 0 && v[2] > 0, "[bottom radius, top radius, height]"] }, reach: (p) => PARTS.cone.reach({ ...p, shape: "cone" }) }
 };
-var METAL = -1;
-var MADE_OF = { metal: METAL };
+var GLASS = -1;
+var METAL = -2;
+var MADE_OF = { glass: GLASS, metal: METAL };
 var kindOf = (p) => PARTS[p.shape];
 var AXES = ["x", "y", "z"];
 function check(figure) {
@@ -929,6 +930,7 @@ function plot({ W, H, depth, id, lum }, c, from, grow, t, cy, sy, cp, sp, scale,
       z = mix(from.pos[s + 2], z, q) + nz * f2;
     } else if (mz < -0.05 && g <= 0) continue;
     const a1 = nx * cy + nz * sy;
+    if (g === GLASS && mz > 0.3 && (mz < 0.5 || mz > 0.62 || a1 > -0.35 || ny * cp - a2 * sp < 0.3)) continue;
     let u = x * cy + z * sy, w = -x * sy + z * cy, v = y * cp - w * sp;
     w = y * sp + w * cp;
     let f = FAR / (FAR - w) * scale, X0 = ox + u * f, Y0 = oy - v * f;
@@ -979,7 +981,9 @@ function plot({ W, H, depth, id, lum }, c, from, grow, t, cy, sy, cp, sp, scale,
         h8 *= h8;
       }
       l = (0.14 + 0.78 * d + 0.38 * h8 * h8 * h8 + 0.16 * edge * edge * edge) * (0.86 + 0.14 * w / rx) + away * 1.4;
-      if (g === METAL) {
+      if (g === GLASS) {
+        if (l < 0.6) l = 0.6;
+      } else if (g === METAL) {
         const q = my * 0.8 - a1 * 0.6;
         let up = 1 - Math.abs(q - 0.36) * 4.5, down = 1 - Math.abs(q + 0.44) * 4.5, low = 1 - Math.abs(q + 0.74) * 5;
         if (up < 0) up = 0;
