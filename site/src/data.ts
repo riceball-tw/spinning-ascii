@@ -67,7 +67,7 @@ export const USE: Record<string, string> = {
 export const best = 'television, cat, telephone, rocket, tree, camera, ghost, computer, burger, cassette, rubber duck, astronaut, coffee machine, donut, helix, heart, planet'.split(', ').filter(n => names.includes(n)).slice(0, names.length < 12 ? 9 : 12)
 
 /** The ones the home page shows one after another, beside its title. */
-export const loop = 'ufo, tree, rocket, cat, planet, television, ghost'.split(', ').filter(n => names.includes(n))
+export const loop = 'ufo, submarine, tree, black hole, rocket, cat, magic lamp, planet, television, ghost'.split(', ').filter(n => names.includes(n))
 
 const known = (name: string) => parse(name) as Recipe
 /** A tag, holding one frame as text for a browser without JavaScript. */
