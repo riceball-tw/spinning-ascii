@@ -44,6 +44,8 @@ const themes = `${wear('paper')} @media (prefers-color-scheme: dark) { ${wear('s
     <meta property="og:type" content="website" /><meta property="og:site_name" content="Spinning ASCII" /><meta property="og:title" content={full} /><meta property="og:description" content={description} />
     <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} /><meta property="og:image" content={new URL(url('/card.png'), Astro.site)} /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={t('card.alt')} /><meta name="twitter:card" content="summary_large_image" />
+    {/* the card and the film are made in promo/ */}
+    {name === 'home' && <><meta property="og:video" content={new URL(url('/promo.mp4'), Astro.site)} /><meta property="og:video:type" content="video/mp4" /><meta property="og:video:width" content="1920" /><meta property="og:video:height" content="1080" /></>}
     <link rel="icon" href={url('/icon.svg')} />
     <link rel="preload" href={vt323} as="font" type="font/woff2" crossorigin />
     {/* Chinese in dots, like the rest. It is a big file, so only a page in Chinese knows of it. */}

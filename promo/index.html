@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Spinning ASCII, the film</title>
+    <style>
+      @font-face { font-family: VT323; src: url("assets/vt323.woff2") format("woff2") }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0f2b23 }
+      canvas { position: absolute; inset: 0; display: block }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="1920" data-height="1080" data-no-timeline>
+      <canvas id="screen" class="clip" data-layout-allow-overflow data-start="0" data-duration="20" data-track-index="0" width="1920" height="1080"></canvas>
+      <audio id="sound" src="assets/sound.wav" data-start="0" data-duration="20" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script src="assets/play.js"></script>
+  </body>
+</html>
