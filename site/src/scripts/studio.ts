@@ -177,13 +177,21 @@ at('frame').onclick = () => {
   copy(`<iframe src="${plain(new URL(`../embed/${link}`, home()).href)}" title="${plain(title)}, spinning" width="400" height="320" style="border: 0"></iframe>`, 'Copied an iframe, for a page that takes no scripts. Some places want only the address in it.')
 }
 at('text').onclick = () => copy(running().text(), 'Copied this frame as text.')
-at('page').onclick = async () => save(`${slug(title)}.html`, (await files()).page(slug(title), what as Input, now()), 'It needs nothing else to run.')
+at('page').onclick = async () => save(`${slug(title)}.html`, (await files()).page(slug(title), what as Input, now()), 'Open it in any browser. It needs nothing else.')
 at('term').onclick = async () => { const { cell, ...o } = now(); save(`${slug(title)}.mjs`, (await files()).program(slug(title), what as Input, o), `Run it with: node ${slug(title)}.mjs`) }
+// The settings as they go on a tag. The theme becomes its background, if one was chosen.
+const worn = () => ({ ...look, ...(look.theme && { ground: look.theme }) }) as Options
+at('html').onclick = () => {
+  // a name or words are all the tag needs, and a figure of one's own goes into it whole
+  if (typeof what !== 'string' && !('parts' in what)) return tell('A picture is too much for a tag. Download spinning-ascii.js instead, which can hold it.')
+  const tag = typeof what === 'string' ? toTag(what, worn()) : toTag('', worn()).replace('figure=""', () => `figure='${JSON.stringify(what).replace(/&/g, '&amp;').replace(/'/g, '&#39;')}'`)
+  copy(`<script src="${at('html').dataset.src}" defer></script>\n${tag}`, 'Copied. Paste it into your page, where the figure should be. It needs nothing else.')
+}
 at('site').onclick = async () => {
   // words, numbers and emoji need no data in the file: the tag says it all
   const name = typeof what === 'string' && parse(what)?.k !== 'scene' ? what : slug(title), mineToo = Object.fromEntries(Object.entries(mine).map(([n, f]) => [slug(n), f]))
-  const all: Record<string, Input> = { ...(name === what ? {} : { [name]: what as Input }), ...mineToo }, more = Object.keys(all).filter(n => n !== name), tag = toTag(name, { ...look, bounce: look.bounce, ...(look.theme && { ground: look.theme }) } as Options)
-  save('spinning-ascii.js', (await files()).file(all, tag), `Load it once with a script tag, then write\n${tag}${more.length ? `\nIt also holds: ${more.join(', ')}.` : ''}`)
+  const all: Record<string, Input> = { ...(name === what ? {} : { [name]: what as Input }), ...mineToo }, more = Object.keys(all).filter(n => n !== name), tag = toTag(name, worn())
+  save('spinning-ascii.js', (await files()).file(all, tag), `Put it beside your page, and this where the figure should be:\n<script src="spinning-ascii.js" defer></script>\n${tag}${more.length ? `\nIt also holds: ${more.join(', ')}.` : ''}`)
 }
 
 // ── start

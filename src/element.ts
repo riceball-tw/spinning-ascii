@@ -1,5 +1,5 @@
 // <spinning-ascii figure="rocket"></spinning-ascii>, for any page and any framework.
-import { mount, add as shelve, USUAL, toTag, type Running } from './engine.ts'
+import { mount, add as shelve, parse, USUAL, toTag, type Running } from './engine.ts'
 import { controls } from './controls.ts'
 import { dress } from './dress.ts'
 import type { Control, Figure, FigureData, Input, Options } from './types.ts'
@@ -61,7 +61,8 @@ function make() {
       this.#panel ||= controls(this.#fig!, { place: this.shadowRoot!, target: this, code: o => toTag(this.figure, o),
         apply: (k, v) => v === USUAL[k] || v === false ? this.removeAttribute(k) : this.setAttribute(k, v === true ? '' : String(v)) })
     }
-    #name() { const f = this.figure; this.#box!.setAttribute('aria-label', this.label ?? `${typeof f === 'string' ? f.slice(0, 80) : 'name' in f && f.name || 'figure'}, spinning, drawn in characters`) }
+    // A figure may be written into the attribute as JSON, and is then called by the name in it.
+    #name() { let f = this.figure; if (typeof f === 'string' && f.trim()[0] === '{') f = parse(f) as Figure; this.#box!.setAttribute('aria-label', this.label ?? `${typeof f === 'string' ? f.slice(0, 80) : 'name' in f && f.name || 'figure'}, spinning, drawn in characters`) }
     #show() {
       if (!this.#box || !this.isConnected) return
       try {

@@ -87,7 +87,7 @@ Load the file once, then use the tag as often as you like.
 There are three ways to get the file:
 
 - **From your agent.** The skill writes it into your site’s public folder, with your own figures in it.
-- **From the studio.** [Open the studio](/studio/), choose or type something, and press **for your site**. It saves the file with that figure in it and shows the tag.
+- **From the studio.** [Open the studio](/studio/), choose or type something, and press **spinning-ascii.js**. It saves the file with that figure in it and shows the tag.
 - **From this site.** <Link href="/spinning-ascii.js" download>Download spinning-ascii.js</Link>, {size} KB gzipped. It holds every figure on the [figures page](/figures/).
 
 Every copy of the file knows <Names of={inside} />, along with words, emoji and numbers. The [others](/figures/#presets) are only in the files that were built with them.
@@ -176,7 +176,7 @@ A figure of your own can go into the tag as it is, in single quotes: `figure='{"
 
 ### Where no script is allowed
 
-Some places take only an iframe, or only a link. In [the studio](/studio/), make what you want and press **iframe**. It copies a line like this one:
+Some places take only an iframe, or only a link. In [the studio](/studio/), make what you want and press **copy iframe**. It copies a line like this one:
 
 <Snippet code={`<iframe src="${new URL('/spinning-ascii/embed/', 'https://riceball-tw.github.io')}#cat&bounce" title="cat, spinning" width="400" height="320" style="border: 0"></iframe>`} lang="html" />
 
@@ -287,9 +287,13 @@ Take `controls` off when you have what you want, unless your visitors should hav
 [The studio](/studio/) is a page to play on. Type a name, any words, an emoji or some numbers, or drop a picture on it, and change the settings until you like it. Then pass it on:
 
 - **copy link.** The link holds the whole thing, figure and settings, so whoever opens it sees what you see. Nothing is uploaded and nobody needs an account.
-- **iframe.** The same thing as a line of HTML, for [a page that takes no scripts](#where-no-script-is-allowed).
+- **copy as text.** The frame you see, as plain characters.
+- **copy HTML.** Two lines for your own site: the script and the tag, with a figure of your own written into it. Paste them where the figure should be.
+- **copy iframe.** The same as one line, for [a page that takes no scripts](#where-no-script-is-allowed).
 - **GIF.** One turn that loops, for places where a script cannot run: a chat, a README, an email.
-- **text**, **web page**, **terminal** and **for your site.** The last one saves the file from [plain HTML](#plain-html) and shows the tag.
+- **web page.** One HTML file that opens on its own.
+- **terminal program.** One file to run with Node.
+- **spinning-ascii.js.** The file from [plain HTML](#plain-html) with your figures in it, if you would rather host it yourself.
 
 For something nobody has drawn yet, type it and press **build it as an object**. The studio gives you a prompt for any AI. Paste the answer back and it is yours, to share like the rest.
 
@@ -306,7 +310,7 @@ To spin the word “tree” and not the tree, put it in quotes: `figure="'tree'"
 
 A logo or a drawing on a plain or clear background is cut out and given depth. A photo becomes a relief, raised by its light and dark.
 
-The quickest way is [the studio](/studio/): drop a picture on it, then press **for your site**. In code it is `fromImage`. {soon}
+The quickest way is [the studio](/studio/): drop a picture on it, then download **spinning-ascii.js**. In code it is `fromImage`. {soon}
 
 <Snippet code={picture} lang="ts" />
 
@@ -327,7 +331,7 @@ npx spinning-ascii rocket --bounce
 npx spinning-ascii lighthouse.json
 ```
 
-Words need a font, which a terminal program does not have. [The studio](/studio/) can save those: press **terminal**, and it gives you one file to run with Node.
+Words need a font, which a terminal program does not have. [The studio](/studio/) can save those: press **terminal program**, and it gives you one file to run with Node.
 
 ## Speed and size
 
