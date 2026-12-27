@@ -27,6 +27,8 @@ function make() {
 
     connectedCallback() {
       all.add(this)
+      // Set on the element before the tag was defined, it is a plain property that hides the one above.
+      if (Object.hasOwn(this, 'figure')) { const early = this.figure; delete (this as { figure?: Input }).figure; this.figure = early }
       if (!this.#box) { const root = this.attachShadow({ mode: 'open' }); root.adoptedStyleSheets = [sheet]; this.#box = root.appendChild(document.createElement('div')); this.#box.setAttribute('role', 'img') }
       // Wait for the page's other scripts, one of which may bring the figure.
       const go = () => { if (this.isConnected && !this.#fig) this.#show() }

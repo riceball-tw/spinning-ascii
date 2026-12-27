@@ -130,6 +130,13 @@ test('the skill runs in a project of the older module kind, which npm init makes
   } finally { rmSync(dir, { recursive: true }) }
 })
 
+test('a figure set before the tag is defined is taken over by the tag, so it can still be changed', async () => {
+  const early = { figure: { name: 'mug', parts: [] } }, Page = class { constructor() { return Object.setPrototypeOf(early, new.target.prototype) } attachShadow() { return { appendChild: (e: unknown) => e } } } // a browser upgrades an element this way
+  let Tag!: new () => { connectedCallback(): void; figure: unknown }; const fake: Record<string, unknown> = { HTMLElement: Page, CSSStyleSheet: class { replaceSync() {} }, document: { readyState: 'loading', addEventListener() {}, createElement: () => ({ setAttribute() {} }) }, customElements: { get() {}, define(_: string, t: typeof Tag) { Tag = t } } }
+  Object.assign(globalThis, fake); try { (await import('./src/element.ts')).define(); const e = new Tag(); e.connectedCallback()
+    assert.equal(e, early); assert.ok(!Object.hasOwn(e, 'figure'), 'it hides the setter'); assert.deepEqual(e.figure, { name: 'mug', parts: [] }) } finally { for (const k in fake) delete (globalThis as Record<string, unknown>)[k] }
+})
+
 test('the package can be imported where there is no page', async () => {
   const { names, mount } = await import('./dist/index.js'); await import('./dist/tag.js')
   assert.ok(names.includes('cat') && names.includes('tree') && typeof mount === 'function')
