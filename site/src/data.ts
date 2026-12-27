@@ -48,23 +48,26 @@ export const inside = names.filter(n => !(n in written)), extra = names.filter(n
 
 // Which figures go together, and what one is good for. A figure nobody has sorted yet still gets a place, in the last group.
 const SORTED: Record<string, string> = {
-  'Old machines': 'computer, television, telephone, cassette, floppy disk, boombox, camera, typewriter, joystick, arcade machine, robot',
-  'Useful on a page': 'padlock, key, light bulb, envelope, hourglass, server, satellite, gear, trophy, coin, rubber duck, ghost',
-  'Food and good company': 'cat, coffee machine, burger, ice cream, donut, mushroom, cactus, guitar, dice',
-  'Seasons and days': 'tree, snowman, pumpkin, skull, gift, heart',
-  'Far away': 'rocket, astronaut, ufo, planet, hot air balloon, castle, dinosaur, diamond, helix',
+  'Old machines': 'computer, television, telephone, cassette, floppy disk, boombox, camera, typewriter, joystick, arcade machine, handheld game, gramophone, steam train, robot',
+  'Useful on a page': 'padlock, key, light bulb, envelope, hourglass, server, satellite, trophy, coin, rubber duck, ghost',
+  'Food and good company': 'cat, coffee machine, burger, ramen, ice cream, donut, mushroom, cactus, bonsai, guitar, dice',
+  'A night out': 'jukebox, disco ball, carousel, popcorn, projector, gumball machine',
+  'Seasons and days': 'tree, snowman, snow globe, pumpkin, skull, gift, cake, heart',
+  'Adventure': 'treasure chest, pirate ship, submarine, sword, magic lamp, volcano, tornado, camper van, campfire, castle, dinosaur',
+  'Far away': 'rocket, astronaut, ufo, planet, black hole, hot air balloon, diamond, helix',
 }
 const lists = Object.entries(SORTED).map(([group, list]) => [group, list.split(', ').filter(n => names.includes(n))] as const), rest = names.filter(n => !lists.some(([, l]) => l.includes(n)))
 export const groups = [...lists, ['And more', rest] as const].filter(([, l]) => l.length)
 export const USE: Record<string, string> = {
-  padlock: 'Security, privacy.', key: 'Sign in.', 'light bulb': 'Tips, ideas.', envelope: 'Contact, newsletter.', hourglass: 'Loading, coming soon.', server: 'Hosting, status.', satellite: 'No connection.', gear: 'Settings, under construction.',
+  padlock: 'Security, privacy.', key: 'Sign in.', 'light bulb': 'Tips, ideas.', envelope: 'Contact, newsletter.', hourglass: 'Loading, coming soon.', server: 'Hosting, status.', satellite: 'No connection.',
   trophy: 'Winners, awards.', coin: 'Prices, rewards.', 'rubber duck': 'Debugging.', ghost: 'Page not found.',
+  'treasure chest': 'Rewards, a sale.', cake: 'Birthdays, launch day.', 'magic lamp': 'Ask an AI, wish lists.', 'black hole': 'Page not found.', 'camper van': 'Travel, road maps.', projector: 'Videos, demos.', tornado: 'Something broke.',
 }
 /** The ones on the home page. */
 export const best = 'television, cat, telephone, rocket, tree, camera, ghost, computer, burger, cassette, rubber duck, astronaut, coffee machine, donut, helix, heart, planet'.split(', ').filter(n => names.includes(n)).slice(0, names.length < 12 ? 9 : 12)
 
 /** The ones the home page shows one after another, beside its title. */
-export const loop = 'ufo, tree, rocket, cat, planet, television, ghost'.split(', ').filter(n => names.includes(n))
+export const loop = 'ufo, submarine, tree, black hole, rocket, cat, magic lamp, planet, television, ghost'.split(', ').filter(n => names.includes(n))
 
 const known = (name: string) => parse(name) as Recipe
 /** A tag, holding one frame as text for a browser without JavaScript. */

@@ -1,0 +1,27 @@
+{ "name": "camper van", "ground": "spruce", "tilt": 14, "front": true, "parts": [
+  { "turn": [0, -36, 0], "parts": [
+    { "shape": "box", "at": [0, 0.62, 0], "size": [1.24, 0.72, 2.5], "round": 0.16, "color": "#ff7a4d" },
+    { "shape": "box", "at": [0, 1.14, -0.04], "size": [1.18, 0.74, 2.34], "round": 0.18, "color": "#fff4dc" },
+    { "shape": "box", "at": [0, 0.88, 0], "size": [1.28, 0.07, 2.54], "round": 0.03, "color": "#ffffff" },
+    { "shape": "plate", "at": [0, 0.6, 1.24], "points": [[-0.52, 0.27], [0.52, 0.27], [0.06, -0.26], [-0.06, -0.26]], "size": 0.06, "color": "#fff4dc" },
+    { "shape": "ring", "at": [0, 0.7, 1.28], "turn": [90, 0, 0], "size": [0.13, 0.035], "color": "#ff7a4d" },
+    { "shape": "ball", "at": [0, 0.7, 1.28], "size": [0.07, 0.07, 0.03], "color": "#ffc83d" },
+    { "shape": "cylinder", "at": [0.42, 0.56, 1.25], "turn": [90, 0, 0], "size": [0.16, 0.08], "color": "#ffffff", "repeat": { "mirror": "x" } },
+    { "shape": "cylinder", "at": [0.42, 0.56, 1.29], "turn": [90, 0, 0], "size": [0.12, 0.05], "color": "#ffe45c", "glow": 1.1, "repeat": { "mirror": "x" } },
+    { "shape": "box", "at": [0, 0.28, 1.26], "size": [1.3, 0.12, 0.14], "round": 0.05, "color": "#ffffff" },
+    { "shape": "box", "at": [0, 0.28, -1.26], "size": [1.3, 0.12, 0.14], "round": 0.05, "color": "#ffffff" },
+    { "shape": "box", "at": [0.27, 1.2, 1.11], "size": [0.44, 0.38, 0.06], "round": 0.03, "color": "#58b0cc", "repeat": { "mirror": "x" } },
+    { "shape": "box", "at": [0, 1.2, -1.2], "size": [0.8, 0.36, 0.06], "round": 0.03, "color": "#58b0cc" },
+    { "shape": "box", "at": [0.59, 1.18, 0], "size": [0.05, 0.36, 0.46], "round": 0.02, "color": "#58b0cc", "repeat": [{ "mirror": "x" }, { "count": 4, "step": [0, 0, 0.55] }] },
+    { "shape": "ball", "at": [0.44, 0.5, -1.25], "size": [0.08, 0.12, 0.05], "color": "#ff4a3d", "glow": 1, "repeat": { "mirror": "x" } },
+    { "at": [0.58, 0.27, 0.78], "repeat": [{ "mirror": "x" }, { "mirror": "z" }], "parts": [
+      { "shape": "cylinder", "turn": [0, 0, 90], "size": [0.29, 0.2], "color": "#4d5566" },
+      { "shape": "cylinder", "at": [0.09, 0, 0], "turn": [0, 0, 90], "size": [0.18, 0.06], "color": "#ffffff" },
+      { "shape": "ball", "at": [0.12, 0, 0], "size": 0.07, "color": "#ff7a4d" }
+    ] },
+    { "shape": "box", "at": [0, 1.56, -0.04], "size": [1.1, 0.08, 0.08], "color": "#c98a4e", "repeat": { "count": 3, "step": [0, 0, 0.76] } },
+    { "shape": "ball", "at": [-0.26, 1.66, -0.04], "size": [0.24, 0.06, 1.24], "color": "#ffd83d", "stripe": { "color": "#ff5a8a", "every": 0.5, "axis": "z" } },
+    { "shape": "ball", "at": [0.3, 1.66, -0.04], "size": [0.24, 0.06, 1.16], "color": "#5de0d0" },
+    { "shape": "sparks", "at": [0.4, 0.34, -1.6], "turn": [-70, 0, 0], "size": [0.06, 0.2, 0.6], "color": ["#ffffff", "#b8c8c4"], "count": 24, "speed": 1.2, "chars": "oO." }
+  ] }
+] }

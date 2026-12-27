@@ -56,7 +56,7 @@ var Builder = class {
   constructor(seed = 7) {
     this.rand = rng(seed);
   }
-  // glow 0 is lit by the lamp; above 0 the point is a lamp itself, twinkling from `phase`.
+  // glow 0 is lit by the lamp; above 0 the point is a lamp itself, twinkling from `phase`; below 0 it is a material (see MADE_OF).
   // A colour of INK follows the ink of whatever ground the figure is shown on.
   // `pose`, when set, moves the point from a part's own space to the scene's (see SCENES).
   add(x, y, z, nx, ny, nz, c, glow = 0, phase = 0) {
@@ -469,6 +469,9 @@ var PARTS = {
   label: { needs: { text: [(v) => typeof v === "string" && v.length > 0, "some text"] }, reach: () => ends([0, 0, 0]) },
   sparks: { needs: { size: [(v) => isVec(3)(v) && v[0] >= 0 && v[1] >= 0 && v[2] > 0, "[bottom radius, top radius, height]"] }, reach: (p) => PARTS.cone.reach({ ...p, shape: "cone" }) }
 };
+var GLASS = -1;
+var METAL = -2;
+var MADE_OF = { glass: GLASS, metal: METAL };
 var kindOf = (p) => PARTS[p.shape];
 var AXES = ["x", "y", "z"];
 function check(figure) {
@@ -494,6 +497,7 @@ function check(figure) {
         ["turn", isVec(3), "[x, y, z] in degrees"],
         ["stretch", above(isVec(3)), "[x, y, z], all above 0"],
         ["glow", isNum, "a number"],
+        ["material", (v) => typeof v === "string" && Object.hasOwn(MADE_OF, v), Object.keys(MADE_OF).map((m) => `"${m}"`).join(" or ")],
         ["rough", isNum, "a number"],
         ["round", isNum, "a number"],
         ["count", (v) => Number.isInteger(v) && v > 0 && v <= 400, "a whole number from 1 to 400"],
@@ -502,6 +506,7 @@ function check(figure) {
         ["color", (v) => v === "ink" || isColor(v) || Array.isArray(v) && v.length && v.every((c) => c === "ink" || isColor(c)), 'a "#rrggbb" colour, "ink", or a list of them'],
         ["stripe", (v) => isColor(v?.color) && v.every > 0, "{ color, every, axis }"]
       ]) if (p[key] !== void 0 && !ok(p[key])) say(w, `"${key}" must be ${want}`);
+      if (p.material !== void 0 && p.glow) say(w, 'a light has no "material": leave out "glow" or "material"');
       for (const r of [p.repeat || []].flat()) if (!(AXES.includes(r?.mirror) || Number.isInteger(r?.around) && r.around > 0 || Number.isInteger(r?.count) && r.count > 0 && (r.step === void 0 || isVec(3)(r.step)))) say(w, '"repeat" must be { count, step }, { around } or { mirror: "x" }');
     });
     return total;
@@ -578,7 +583,7 @@ function buildScene(data) {
         }
         b.pose = { o, t: T, k, stretch: p.stretch, rough: p.rough, stripe: p.stripe && { color: hex(p.stripe.color), every: p.stripe.every, axis: Math.max(0, AXES.indexOf(p.stripe.axis || "y")) } };
         b.s = s / k / Math.max(...p.stretch || [1]);
-        kindOf(p).draw(b, p, c, p.glow || 0, p.blink ? b.rand() * TAU : -1);
+        kindOf(p).draw(b, p, c, p.material ? MADE_OF[p.material] : Math.max(0, p.glow || 0), p.blink ? b.rand() * TAU : -1);
       });
     } catch (e) {
       if (e === TOO_MANY) continue;
@@ -923,8 +928,9 @@ function plot({ W, H, depth, id, lum }, c, from, grow, t, cy, sy, cp, sp, scale,
       x = mix(from.pos[s], x, q) + nx * f2;
       y = mix(from.pos[s + 1], y, q) + ny * f2;
       z = mix(from.pos[s + 2], z, q) + nz * f2;
-    } else if (mz < -0.05 && !g) continue;
+    } else if (mz < -0.05 && g <= 0) continue;
     const a1 = nx * cy + nz * sy;
+    if (g === GLASS && mz > 0.3 && (mz < 0.5 || mz > 0.62 || a1 > -0.35 || ny * cp - a2 * sp < 0.3)) continue;
     let u = x * cy + z * sy, w = -x * sy + z * cy, v = y * cp - w * sp;
     w = y * sp + w * cp;
     let f = FAR / (FAR - w) * scale, X0 = ox + u * f, Y0 = oy - v * f;
@@ -954,7 +960,7 @@ function plot({ W, H, depth, id, lum }, c, from, grow, t, cy, sy, cp, sp, scale,
     const x0 = left | 0, y0 = top | 0;
     if (x0 + size >= W || y0 + size >= H) continue;
     let l;
-    if (g) {
+    if (g > 0) {
       const p = phase[i];
       if (p < 0) l = g;
       else {
@@ -975,6 +981,16 @@ function plot({ W, H, depth, id, lum }, c, from, grow, t, cy, sy, cp, sp, scale,
         h8 *= h8;
       }
       l = (0.14 + 0.78 * d + 0.38 * h8 * h8 * h8 + 0.16 * edge * edge * edge) * (0.86 + 0.14 * w / rx) + away * 1.4;
+      if (g === GLASS) {
+        if (l < 0.6) l = 0.6;
+      } else if (g === METAL) {
+        const q = my * 0.8 - a1 * 0.6;
+        let up = 1 - Math.abs(q - 0.36) * 4.5, down = 1 - Math.abs(q + 0.44) * 4.5, low = 1 - Math.abs(q + 0.74) * 5;
+        if (up < 0) up = 0;
+        if (down < 0) down = 0;
+        if (low < 0) low = 0;
+        l = (0.62 + 0.6 * up - 0.44 * down + 0.3 * low) * (0.9 + 0.1 * w / rx) + away * 1.4;
+      }
     }
     let o = y0 * W + x0;
     if (size === 3) for (let b = 0; b < 3; b++, o += W) {
@@ -1012,7 +1028,7 @@ function letter({ W, cols, rows, id, lum, code, rgb }, c, ground, paper, tone, r
         const i = id[o2];
         if (i < 0) continue;
         const j = i * 3, own = luma(cr[j], cr[j + 1], cr[j + 2]), l = photo ? (0.12 + 0.88 * own) * (0.55 + 0.8 * lum[o2]) : lum[o2] * (tone ? 0.4 + 0.7 * own / full : 0.6 + 0.5 * own);
-        const m = glow[i] ? 8 : 1;
+        const m = glow[i] > 0 ? 8 : 1;
         s += paper ? 0.2 + 0.8 * (1 - Math.min(1, l)) : Math.min(1, l);
         hits++;
         sum += m;
