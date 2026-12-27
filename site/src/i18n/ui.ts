@@ -15,7 +15,7 @@ const en = {
   'nav.contents': 'On this page',
   'footer.licence': 'MIT licence',
   'footer.source': 'Source on GitHub',
-  'card.alt': 'A cat drawn in coloured characters on blue, above a line to type on',
+  'card.alt': 'Spinning ASCII, 3D objects for any web page: a flying saucer lifting a cow, drawn in coloured characters',
 
   'home.description': 'Spinning 3D objects drawn in ASCII, for any web page. Ask an AI for one, or use a built-in figure.',
   'figures.description': 'Every built-in figure, and figures made with one prompt, each with the tag to copy.',
@@ -214,7 +214,7 @@ const zhTw = {
   'nav.contents': '本頁內容',
   'footer.licence': 'MIT 授權',
   'footer.source': 'GitHub 原始碼',
-  'card.alt': '藍底上一隻用彩色字元畫成的貓，下方是可以打字的輸入列',
+  'card.alt': 'Spinning ASCII，任何網頁都能放的 3D 物體：一艘飛碟正把一頭牛吸上去，全用彩色字元畫成',
 
   'home.description': '用 ASCII 字元畫成、會旋轉的 3D 物體，任何網頁都能放。請 AI 做一個，或直接用內建圖形。',
   'figures.description': '所有內建圖形，以及只用一句提示詞做出來的圖形，每個都附上可複製的標籤。',

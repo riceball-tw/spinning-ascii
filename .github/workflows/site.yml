@@ -33,6 +33,10 @@ jobs:
       # Tested before the site is built, because that would also refresh index.html and hide an old one.
       - run: npm run build
       - run: npm test
+      # The film is too big for git, so it is kept with a release. Without it this stops, and the site stays as it is.
+      - run: gh release download promo-film --pattern promo.mp4 --dir site/public
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: npm run site
       - uses: actions/upload-pages-artifact@v5
         with:

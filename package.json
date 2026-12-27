@@ -93,6 +93,7 @@
     "check": "tsc",
     "test": "tsc && node --test test.ts",
     "site": "npm run build --prefix site",
+    "promo": "node promo/make.ts",
     "prepack": "node build.ts && npm test"
   },
   "peerDependencies": {

@@ -141,6 +141,8 @@ Written in TypeScript; needs Node 22.18 or later to work on, 18 or later to use.
 
 The website is in `site/`, made with Astro: `pnpm install` and `pnpm dev` there. Its studio is also written to `index.html` as one file that opens from disk: `npm run site`.
 
+The card that a link to the site shows and the 20 second film are made in `promo/`, from the library itself, with [HyperFrames](https://hyperframes.heygen.com). `npm run promo` writes both to `site/public/`; it needs `pnpm install` in `site/`, a Mac for the same typeface in the figures, and ffmpeg. The film is not in git, because every new one would stay in the history. It is kept with the release `promo-film`, where the site's workflow takes it from: `gh release upload promo-film site/public/promo.mp4 --clobber` puts a new one there, for the next deploy.
+
 ## Licence
 
 MIT
