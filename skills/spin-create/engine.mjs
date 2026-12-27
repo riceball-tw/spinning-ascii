@@ -205,12 +205,12 @@ var Builder = class {
     } });
     const lo = [0, 1].map((k) => Math.min(...out.map((p) => p[k]))), hi = [0, 1].map((k) => Math.max(...out.map((p) => p[k])));
     for (let y = lo[1] + s / 2; y < hi[1]; y += s) for (let x = lo[0] + s / 2; x < hi[0]; x += s) {
-      let inside = false;
+      let inside2 = false;
       for (let i = 0, j = n - 1; i < n; j = i++) {
         const a = out[i], b = out[j];
-        if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+        if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inside2 = !inside2;
       }
-      if (inside) for (const k of [-1, 1]) this.add(x, y, k * z, 0, 0, k, color, o.glow, o.phase);
+      if (inside2) for (const k of [-1, 1]) this.add(x, y, k * z, 0, 0, k, color, o.glow, o.phase);
     }
   }
   cloud(o = {}) {
@@ -662,9 +662,9 @@ function blur(a, w, h, times) {
   return a;
 }
 function fromMask(m, o = {}) {
-  const w = m.w + 2, h = m.h + 2, src = (x, y) => (y - 1) * m.w + x - 1, inside = (x, y) => x > 0 && y > 0 && x <= m.w && y <= m.h && m.a[src(x, y)] > 127;
+  const w = m.w + 2, h = m.h + 2, src = (x, y) => (y - 1) * m.w + x - 1, inside2 = (x, y) => x > 0 && y > 0 && x <= m.w && y <= m.h && m.a[src(x, y)] > 127;
   const on = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) on[y * w + x] = inside(x, y) ? 1 : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) on[y * w + x] = inside2(x, y) ? 1 : 0;
   const din = distance((i) => on[i], w, h), dout = distance((i) => !on[i], w, h);
   let deep = 0;
   const sd = new Float32Array(w * h);
@@ -900,6 +900,146 @@ var FRONT_LAMP = lamp(-0.2, 0.5, 0.95);
 var SX = 4;
 var SY = 8;
 var FAR = 4.8;
+var inside = (x, y, w, h) => clamp(Math.min(x / w, 1 - x / w, y / h, 1 - y / h) * 7, 0, 1);
+var ease = (v) => {
+  if (v < 0.5) return 4 * v * v * v;
+  const b = 2 - 2 * v;
+  return 1 - b * b * b / 2;
+};
+function legible(A, bright) {
+  const d = lightOf(A) - bright, short = 0.17 - Math.abs(d);
+  if (short > 0) for (let k = 0, to = d > (bright > 0.55 ? 0.05 : -0.05) ? 255 : 0; k < 3; k++) A[k] = mix(A[k], to, short * 1.9);
+  return A;
+}
+function plot({ W, H, depth, id, lum }, c, from, grow, t, cy, sy, cp, sp, scale, ox, oy, X, Y, r2, pull) {
+  const { pos, nrm, glow, phase, rnd, n, s: wide, rx } = c, lamp2 = c.face > 0.4 ? FRONT_LAMP : SIDE_LAMP, lx = lamp2[0], ly = lamp2[1], lz = lamp2[2], hx = lamp2[3], hy = lamp2[4], hz = lamp2[5];
+  let blink = -1, wave = 0;
+  for (let i = 0, j = 0; i < n; i++, j += 3) {
+    const nx = nrm[j], ny = nrm[j + 1], nz = nrm[j + 2], a2 = -nx * sy + nz * cy, mz = ny * sp + a2 * cp, g = glow[i];
+    let away = 0, stray = 0, x = pos[j], y = pos[j + 1], z = pos[j + 2];
+    if (from) {
+      const q = ease(clamp(grow * 1.7 - rnd[i] * 0.7, 0, 1)), s = i * 7919 % from.n * 3, f2 = 4 * q * (1 - q) * (0.1 + rnd[i] * 0.25);
+      stray = f2;
+      x = mix(from.pos[s], x, q) + nx * f2;
+      y = mix(from.pos[s + 1], y, q) + ny * f2;
+      z = mix(from.pos[s + 2], z, q) + nz * f2;
+    } else if (mz < -0.05 && !g) continue;
+    const a1 = nx * cy + nz * sy;
+    let u = x * cy + z * sy, w = -x * sy + z * cy, v = y * cp - w * sp;
+    w = y * sp + w * cp;
+    let f = FAR / (FAR - w) * scale, X0 = ox + u * f, Y0 = oy - v * f;
+    if (pull > 0.01) {
+      const dx = X0 - X, dy = Y0 - Y, e = dx * dx + dy * dy;
+      if (e < r2) {
+        const h = 1 - e / r2, k = rnd[i] * rnd[i];
+        stray = away = h * h * pull * (0.05 + k * k * 1.5);
+        u += a1 * away;
+        v += (ny * cp - a2 * sp) * away;
+        w += mz * away;
+        f = FAR / (FAR - w) * scale;
+        X0 = ox + u * f;
+        Y0 = oy - v * f;
+      }
+    }
+    if (stray > 0.02) {
+      const k = inside(X0, Y0, W, H);
+      if (i * 0.618034 % 1 > k * k + Math.max(0, 1 - stray * 6)) continue;
+    }
+    const need = wide * f * (away || from ? 0.8 : 1.12);
+    let size = need | 0;
+    if (size < need) size++;
+    if (size < 1) size = 1;
+    const left = X0 - size / 2 + 0.5, top = Y0 - size / 2 + 0.5;
+    if (left < 0 || top < 0) continue;
+    const x0 = left | 0, y0 = top | 0;
+    if (x0 + size >= W || y0 + size >= H) continue;
+    let l;
+    if (g) {
+      const p = phase[i];
+      if (p < 0) l = g;
+      else {
+        if (p !== blink) {
+          blink = p;
+          wave = 0.62 + 0.38 * Math.sin(t * 2.6 + p);
+        }
+        l = g * wave;
+      }
+      if (l > 1) l = 1;
+    } else {
+      const my = ny * cp - a2 * sp, h = a1 * hx + my * hy + mz * hz, edge = mz > 0 ? 1 - mz : 1;
+      let d = a1 * lx + my * ly + mz * lz, h8 = 0;
+      if (d < 0) d = 0;
+      if (h > 0) {
+        h8 = h * h;
+        h8 *= h8;
+        h8 *= h8;
+      }
+      l = (0.14 + 0.78 * d + 0.38 * h8 * h8 * h8 + 0.16 * edge * edge * edge) * (0.86 + 0.14 * w / rx) + away * 1.4;
+    }
+    let o = y0 * W + x0;
+    if (size === 3) for (let b = 0; b < 3; b++, o += W) {
+      if (w > depth[o]) {
+        depth[o] = w;
+        id[o] = i;
+        lum[o] = l;
+      }
+      if (w > depth[o + 1]) {
+        depth[o + 1] = w;
+        id[o + 1] = i;
+        lum[o + 1] = l;
+      }
+      if (w > depth[o + 2]) {
+        depth[o + 2] = w;
+        id[o + 2] = i;
+        lum[o + 2] = l;
+      }
+    }
+    else for (let b = 0; b < size; b++, o += W - size) for (const stop = o + size; o < stop; o++) if (w > depth[o]) {
+      depth[o] = w;
+      id[o] = i;
+      lum[o] = l;
+    }
+  }
+}
+var STEPS = Array.from({ length: LV - 1 }, (_, i) => Math.pow(i + 0.5, 1 / 1.35));
+function letter({ W, cols, rows, id, lum, code, rgb }, c, ground, paper, tone, rescue, chars) {
+  const pick = matcher(chars), { rgb: cr, glow, photo } = c, full = paper ? 1 : c.top, bright = lightOf(ground), V = new Float32Array(8);
+  for (let R = 0, q = 0; R < rows; R++) for (let C = 0; C < cols; C++, q++) {
+    let hits = 0, sum = 0, L = 0, r = 0, g = 0, b = 0, most = 0;
+    for (let k = 0; k < 8; k++) {
+      let s = 0, o2 = (R * SY + (k >> 1) * 2) * W + C * SX + (k & 1) * 2;
+      for (let e = 0; e < 4; e++, o2 += e === 2 ? W - 1 : 1) {
+        const i = id[o2];
+        if (i < 0) continue;
+        const j = i * 3, own = luma(cr[j], cr[j + 1], cr[j + 2]), l = photo ? (0.12 + 0.88 * own) * (0.55 + 0.8 * lum[o2]) : lum[o2] * (tone ? 0.4 + 0.7 * own / full : 0.6 + 0.5 * own);
+        const m = glow[i] ? 8 : 1;
+        s += paper ? 0.2 + 0.8 * (1 - Math.min(1, l)) : Math.min(1, l);
+        hits++;
+        sum += m;
+        L += l * m;
+        r += cr[j] * m;
+        g += cr[j + 1] * m;
+        b += cr[j + 2] * m;
+      }
+      V[k] = s / 4;
+      if (V[k] > most) most = V[k];
+    }
+    if (hits < 3) continue;
+    const unit = most * Math.pow(most * (LV - 1), -1 / 1.35);
+    let key = 0;
+    for (let k = 0; k < 8; k++) {
+      const v = V[k] / unit;
+      let step = 0;
+      while (step < LV - 1 && v >= STEPS[step]) step++;
+      key = key * LV + step;
+    }
+    code[q] = pick(key);
+    L = Math.min(1, L / sum);
+    const A = tone ?? [r / sum, g / sum, b / sum], o = q * 3;
+    if (rescue && !tone) legible(A, bright);
+    for (let k = 0; k < 3; k++) rgb[o + k] = paper ? tone ? mix(A[k], ground[k], L * 0.45) : A[k] * mix(0.42, 0.92, L) : mix(ground[k], mix(A[k], 255, Math.max(0, L - 0.85) * 1.6), Math.min(1, 0.42 + 0.62 * L));
+  }
+}
 var Stage = class {
   cols;
   rows;
@@ -929,7 +1069,7 @@ var Stage = class {
   // view: { yaw, pitch, t, ground, ink, mono, tone (the one colour, when it is not the ink), chars, left, right, top, bottom (cells kept clear),
   //         px, py, pull (pointer, in cells, and its strength 0…1), from, k (morph source and progress), zoom (1 fills the space) }
   render(c, view) {
-    const { W, H, cols, rows, depth, id, lum, code, rgb } = this;
+    const { W, H, cols, rows, depth, id, code, rgb } = this;
     const { yaw = 0, t = 0, mono = !!view.tone, chars = "all", left = 0, right = 0, top = 0, bottom = 0, px = -99, py = -99, pull = 0, from = null, k: grow = 1, zoom = 1 } = view, pitch = view.pitch ?? c.tilt;
     const ground = hex(view.ground), ink = hex(view.ink), tone = view.tone ? hex(view.tone) : ink, one = mono || !!view.tone, bright = lightOf(ground), paper = bright > 0.55;
     if (c.inkedAs !== view.ink) {
@@ -938,7 +1078,6 @@ var Stage = class {
       c.top = 0.2;
       for (let i = 0; i < c.rgb.length; i += 3) c.top = Math.max(c.top, luma(c.rgb[i], c.rgb[i + 1], c.rgb[i + 2]));
     }
-    const top0 = paper ? 1 : c.top;
     depth.fill(-1e9);
     id.fill(-1);
     code.fill(32);
@@ -947,88 +1086,9 @@ var Stage = class {
     let reach = 0;
     for (const [r, y] of c.rim) for (const z of [r, -r]) reach = Math.max(reach, Math.abs(y * cp - z * sp) * FAR / (FAR - y * sp - z * cp));
     const tall = c.ry * cp + c.rx * Math.abs(sp) * 0.8, scale = zoom * Math.min(fw * 0.435 / c.rx, fh * 0.43 / tall, fh * 0.48 / reach) * (c.beat ? 1 + 0.05 * Math.pow(Math.max(0, Math.sin(t * 4.4)), 6) + 0.03 * Math.pow(Math.max(0, Math.sin(t * 4.4 - 0.9)), 6) : 1);
-    const ox = left * SX + fw / 2, oy = top * SY + fh / 2, { pos, nrm, glow, phase, rnd, n } = c, X = px * SX, Y = py * SY, r2 = (Math.min(fw, fh) * 0.2) ** 2, morph = from && grow < 1;
-    const [lx, ly, lz, hx, hy, hz] = c.face > 0.4 ? FRONT_LAMP : SIDE_LAMP;
-    const inside = (x, y, w, h) => clamp(Math.min(x / w, 1 - x / w, y / h, 1 - y / h) * 7, 0, 1);
-    const ease = (v) => v < 0.5 ? 4 * v * v * v : 1 - (2 - 2 * v) ** 3 / 2;
-    for (let i = 0, j = 0; i < n; i++, j += 3) {
-      const nx = nrm[j], ny = nrm[j + 1], nz = nrm[j + 2], a1 = nx * cy + nz * sy, a2 = -nx * sy + nz * cy;
-      const mz = ny * sp + a2 * cp, g = glow[i];
-      let away = 0, stray = 0, x = pos[j], y = pos[j + 1], z = pos[j + 2];
-      if (morph) {
-        const q = ease(clamp(grow * 1.7 - rnd[i] * 0.7, 0, 1)), s = i * 7919 % from.n * 3, f2 = Math.sin(q * Math.PI) * (0.1 + rnd[i] * 0.25);
-        stray = f2;
-        x = mix(from.pos[s], x, q) + nx * f2;
-        y = mix(from.pos[s + 1], y, q) + ny * f2;
-        z = mix(from.pos[s + 2], z, q) + nz * f2;
-      } else if (mz < -0.05 && !g) continue;
-      let u = x * cy + z * sy, w = -x * sy + z * cy, v = y * cp - w * sp;
-      w = y * sp + w * cp;
-      let f = FAR / (FAR - w) * scale, X0 = ox + u * f, Y0 = oy - v * f;
-      if (pull > 0.01) {
-        const dx = X0 - X, dy = Y0 - Y, e = dx * dx + dy * dy;
-        if (e < r2) {
-          const h = 1 - e / r2;
-          stray = away = h * h * pull * (0.05 + rnd[i] ** 4 * 1.5);
-          u += a1 * away;
-          v += (ny * cp - a2 * sp) * away;
-          w += mz * away;
-          f = FAR / (FAR - w) * scale;
-          X0 = ox + u * f;
-          Y0 = oy - v * f;
-        }
-      }
-      if (stray > 0.02 && i * 0.618034 % 1 > inside(X0, Y0, W, H) ** 2 + Math.max(0, 1 - stray * 6)) continue;
-      let l;
-      if (g) l = Math.min(1, phase[i] < 0 ? g : g * (0.62 + 0.38 * Math.sin(t * 2.6 + phase[i])));
-      else {
-        const my = ny * cp - a2 * sp, d = Math.max(0, a1 * lx + my * ly + mz * lz), h = Math.max(0, a1 * hx + my * hy + mz * hz);
-        const h2 = h * h, h8 = h2 * h2 * h2 * h2, edge = 1 - Math.max(0, mz);
-        l = (0.14 + 0.78 * d + 0.38 * h8 * h8 * h8 + 0.16 * edge * edge * edge) * (0.86 + 0.14 * w / c.rx) + away * 1.4;
-      }
-      const size = Math.max(1, Math.ceil(c.s * f * (away || morph ? 0.8 : 1.12))), x0 = Math.round(X0 - size / 2), y0 = Math.round(Y0 - size / 2);
-      if (x0 < 0 || y0 < 0 || x0 + size >= W || y0 + size >= H) continue;
-      for (let b = 0; b < size; b++) for (let a = 0, o = (y0 + b) * W + x0; a < size; a++, o++) if (w > depth[o]) {
-        depth[o] = w;
-        id[o] = i;
-        lum[o] = l;
-      }
-    }
-    const legible = (A) => {
-      const d = lightOf(A) - bright, short = 0.17 - Math.abs(d);
-      if (short > 0) for (let k = 0, to = d > (paper ? 0.05 : -0.05) ? 255 : 0; k < 3; k++) A[k] = mix(A[k], to, short * 1.9);
-      return A;
-    };
-    const pick = matcher(chars), cr = c.rgb, V = new Float32Array(8);
-    for (let R = 0, q = 0; R < rows; R++) for (let C = 0; C < cols; C++, q++) {
-      let hits = 0, sum = 0, L = 0, r = 0, g = 0, b = 0, most = 0;
-      for (let k = 0; k < 8; k++) {
-        let s = 0, o2 = (R * SY + (k >> 1) * 2) * W + C * SX + (k & 1) * 2;
-        for (let e = 0; e < 4; e++, o2 += e === 2 ? W - 1 : 1) {
-          const i = id[o2];
-          if (i < 0) continue;
-          const j = i * 3, own = luma(cr[j], cr[j + 1], cr[j + 2]), l = c.photo ? (0.12 + 0.88 * own) * (0.55 + 0.8 * lum[o2]) : lum[o2] * (one ? 0.4 + 0.7 * own / top0 : 0.6 + 0.5 * own);
-          const m = glow[i] ? 8 : 1;
-          s += paper ? 0.2 + 0.8 * (1 - Math.min(1, l)) : Math.min(1, l);
-          hits++;
-          sum += m;
-          L += l * m;
-          r += cr[j] * m;
-          g += cr[j + 1] * m;
-          b += cr[j + 2] * m;
-        }
-        V[k] = s / 4;
-        if (V[k] > most) most = V[k];
-      }
-      if (hits < 3) continue;
-      let key = 0;
-      for (let k = 0; k < 8; k++) key = key * LV + Math.round(clamp(Math.pow(V[k] / most, 1.35) * most, 0, 1) * (LV - 1));
-      code[q] = pick(key);
-      L = Math.min(1, L / sum);
-      const A = one ? tone : [r / sum, g / sum, b / sum], o = q * 3;
-      if ((c.rescue || view.rescue) && !one) legible(A);
-      for (let k = 0; k < 3; k++) rgb[o + k] = paper ? one ? mix(A[k], ground[k], L * 0.45) : A[k] * mix(0.42, 0.92, L) : mix(ground[k], mix(A[k], 255, Math.max(0, L - 0.85) * 1.6), Math.min(1, 0.42 + 0.62 * L));
-    }
+    const ox = left * SX + fw / 2, oy = top * SY + fh / 2, morph = from && grow < 1;
+    plot(this, c, morph ? from : null, grow, t, cy, sy, cp, sp, scale, ox, oy, px * SX, py * SY, (Math.min(fw, fh) * 0.2) ** 2, pull);
+    letter(this, c, ground, paper, one ? tone : null, c.rescue || !!view.rescue, chars);
     const put = (C, R, ch, col, a) => {
       const q = R * cols + C;
       code[q] = ch;
@@ -1046,10 +1106,10 @@ var Stage = class {
     }
     const marks = (Object.hasOwn(CHARSETS, chars) ? CHARSETS[chars] ?? "" : chars).replace(/\s/g, "");
     for (const [from2, a] of [[c, grow], [morph ? view.from : null, 1 - grow]]) from2?.sparks.forEach((s, i) => {
-      const [X2, Y2, Z, on] = s.at(t), [C, R, d] = spot(X2, Y2 - from2.mid, Z);
+      const [X, Y, Z, on] = s.at(t), [C, R, d] = spot(X, Y - from2.mid, Z);
       if (!seen(C, R, d)) return;
       this.loose.push(R * cols + C);
-      put(C, R, (marks ? marks[i % marks.length] : s.ch).charCodeAt(0), one || !s.color ? tone : legible(paper ? s.color.map((v) => v * 0.72) : [...s.color]), on * a * clamp(0.8 + d * 0.25, 0.4, 1));
+      put(C, R, (marks ? marks[i % marks.length] : s.ch).charCodeAt(0), one || !s.color ? tone : legible(paper ? s.color.map((v) => v * 0.72) : [...s.color], bright), on * a * clamp(0.8 + d * 0.25, 0.4, 1));
     });
     if (c.labels.length && grow > 0.7) {
       const taken = new Uint8Array(cols * rows);
@@ -1111,12 +1171,14 @@ var Motion = class _Motion {
   }
 };
 var live = /* @__PURE__ */ new Map();
-var BUDGET = 6;
+var BUDGET = 8 / 16.7;
 var tick = 0;
 var tickAt = 0;
 var builtAt = 0;
+var beat = 16.7;
 function myTurn(me, now) {
   if (now !== tickAt) {
+    beat = clamp(beat + (now - tickAt > beat ? 0.2 : -0.2), 3, 16.7);
     tickAt = now;
     tick++;
   }
@@ -1126,7 +1188,8 @@ function myTurn(me, now) {
     i++;
     sum += ms;
   }
-  return (tick + place) % clamp(Math.ceil(sum / BUDGET), 1, 3) === 0;
+  const least = Math.ceil(11 / beat);
+  return (tick + place) % clamp(Math.ceil(sum / (BUDGET * beat)), least, least * 3) === 0;
 }
 var css = /* @__PURE__ */ new Map();
 function write(x, { cols, rows, code, rgb }, w, h) {
@@ -1190,7 +1253,7 @@ function mount(el, input, options = {}) {
   canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;background:var(--ascii-ground);transition:color 1ms step-start,background-color 1ms step-start";
   canvas.tabIndex = 0;
   el.append(canvas);
-  let cloud, waiting = null, from = null, grow = 1, w = 0, h = 0, dpr = 1, raf = 0, last = 0, on = false, dirty = true, gone = !x, drag = null, pull = 0, want = 0, px = 0, py = 0;
+  let cloud, waiting = null, from = null, grow = 1, w = 0, h = 0, dpr = 1, raf = 0, last = 0, near = false, on = false, dirty = true, gone = !x, drag = null, pull = 0, want = 0, px = 0, py = 0;
   const toCloud = (p) => {
     const r = p.k === "text" ? rasterText(p.text) : p, g = spacing();
     return r && Object.assign(build(r, g), { from: r, grain: g });
@@ -1285,7 +1348,7 @@ function mount(el, input, options = {}) {
     raf = 0;
     if (gone) return;
     if (waiting) {
-      if (!on) return;
+      if (!near) return;
       if (now === builtAt) return wake();
       builtAt = now;
       try {
@@ -1295,7 +1358,10 @@ function mount(el, input, options = {}) {
         console.error(e);
       }
     }
-    if (!cloud) return;
+    if (!cloud || !on && !dirty) {
+      live.delete(api);
+      return;
+    }
     if (!dirty && !myTurn(api, now)) return wake();
     const began = performance.now(), dt = Math.min(0.08, (now - last) / 1e3 || 0.016);
     last = now;
@@ -1356,10 +1422,16 @@ function mount(el, input, options = {}) {
       wake();
     }
   };
-  const ro = x ? new ResizeObserver(size) : null, io = x ? new IntersectionObserver((e) => {
-    on = e[e.length - 1].isIntersecting;
-    if (on) wake();
-  }, { rootMargin: "120px" }) : null;
+  const ro = x ? new ResizeObserver(size) : null, sight = (then, rootMargin) => new IntersectionObserver((e) => {
+    const v = e[e.length - 1].isIntersecting;
+    then(v);
+    if (v) wake();
+  }, { rootMargin });
+  const ios = x ? [sight((v) => {
+    near = v;
+  }, "120px"), sight((v) => {
+    on = v;
+  })] : [];
   const back = () => {
     last = performance.now();
     wake();
@@ -1415,7 +1487,7 @@ function mount(el, input, options = {}) {
       cancelAnimationFrame(raf);
       live.delete(api);
       ro?.disconnect();
-      io?.disconnect();
+      ios.forEach((o2) => o2.disconnect());
       mo.disconnect();
       dark.removeEventListener("change", themed);
       document.removeEventListener("visibilitychange", back);
@@ -1425,7 +1497,7 @@ function mount(el, input, options = {}) {
   };
   api.set(input);
   ro?.observe(el);
-  io?.observe(el);
+  ios.forEach((o2) => o2.observe(el));
   return api;
 }
 function ansi(stage, ground) {
