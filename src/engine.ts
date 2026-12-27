@@ -78,7 +78,7 @@ class Builder {
   d: number[] = []; s = grain; rand: () => number; labels: Tag[] = []; sprites: Sprite[] = []; sparks: Spark[] = []; /** Circles, as [radius, y], that must fit in as well. */ room: [number, number][] = []; inked: number[] = []; pose: Pose | null = null; cap = Infinity
   constructor(seed = 7) { this.rand = rng(seed) }
 
-  // glow 0 is lit by the lamp; above 0 the point is a lamp itself, twinkling from `phase`.
+  // glow 0 is lit by the lamp; above 0 the point is a lamp itself, twinkling from `phase`; below 0 it is a material (see MADE_OF).
   // A colour of INK follows the ink of whatever ground the figure is shown on.
   // `pose`, when set, moves the point from a part's own space to the scene's (see SCENES).
   add(x: number, y: number, z: number, nx: number, ny: number, nz: number, c: V, glow = 0, phase = 0) {
@@ -313,6 +313,8 @@ const PARTS: { [K in Shape['shape']]: Kind<Extract<Shape, { shape: K }>> } = {
   label: { needs: { text: [v => typeof v === 'string' && v.length > 0, 'some text'] }, reach: () => ends([0, 0, 0]) },
   sparks: { needs: { size: [v => isVec(3)(v) && v[0] >= 0 && v[1] >= 0 && v[2] > 0, '[bottom radius, top radius, height]'] }, reach: p => PARTS.cone.reach({ ...p, shape: 'cone' }) },
 }
+// How a material is written where a point keeps its glow, which it cannot have as well.
+const METAL = -1, MADE_OF: Record<string, number> = { metal: METAL }
 const kindOf = (p: Shape) => PARTS[p.shape] as Kind<Shape>
 const AXES = ['x', 'y', 'z']
 
@@ -329,9 +331,10 @@ function check(figure: unknown): string[] {
       else { solid ||= p.shape !== 'sparks'; total += p.shape === 'sparks' ? n * (p.count ?? 60) : n; const kind = Object.hasOwn(PARTS, p.shape) && PARTS[p.shape as Shape['shape']]
         if (!kind) return say(w, `unknown shape "${p.shape}". Use ${Object.keys(PARTS).join(', ')}, or "parts" for a group`)
         for (const [key, [ok, want]] of Object.entries(kind.needs)) if (!ok(p[key])) say(w, `${p.shape} needs "${key}": ${want}`) }
-      for (const [key, ok, want] of [['at', isVec(3), '[x, y, z]'], ['turn', isVec(3), '[x, y, z] in degrees'], ['stretch', above(isVec(3)), '[x, y, z], all above 0'], ['glow', isNum, 'a number'], ['rough', isNum, 'a number'], ['round', isNum, 'a number'],
+      for (const [key, ok, want] of [['at', isVec(3), '[x, y, z]'], ['turn', isVec(3), '[x, y, z] in degrees'], ['stretch', above(isVec(3)), '[x, y, z], all above 0'], ['glow', isNum, 'a number'], ['material', v => typeof v === 'string' && Object.hasOwn(MADE_OF, v), Object.keys(MADE_OF).map(m => `"${m}"`).join(' or ')], ['rough', isNum, 'a number'], ['round', isNum, 'a number'],
         ['count', v => Number.isInteger(v) && v > 0 && v <= 400, 'a whole number from 1 to 400'], ['speed', isNum, 'a number'], ['chars', v => typeof v === 'string' && v.trim().length > 0, 'the characters to use'],
         ['color', v => v === 'ink' || isColor(v) || Array.isArray(v) && v.length && v.every(c => c === 'ink' || isColor(c)), 'a "#rrggbb" colour, "ink", or a list of them'], ['stripe', v => isColor(v?.color) && v.every > 0, '{ color, every, axis }']] as [string, Test, string][]) if (p[key] !== undefined && !ok(p[key])) say(w, `"${key}" must be ${want}`)
+      if (p.material !== undefined && p.glow) say(w, 'a light has no "material": leave out "glow" or "material"')
       for (const r of [p.repeat || []].flat()) if (!(AXES.includes(r?.mirror) || Number.isInteger(r?.around) && r.around > 0 || Number.isInteger(r?.count) && r.count > 0 && (r.step === undefined || isVec(3)(r.step)))) say(w, '"repeat" must be { count, step }, { around } or { mirror: "x" }') })
     return total }
   if (!scene || typeof scene !== 'object') return ['The figure must be a JSON object with "parts".']
@@ -377,7 +380,7 @@ function buildScene(data: Figure | FigureData): Cloud {
               return [...put([r * Math.cos(q), (y - .5) * h, r * Math.sin(q)]), Math.min(1, 5 * y, 5 - 5 * y)] } }) }
           return }
         b.pose = { o, t: T, k, stretch: p.stretch, rough: p.rough, stripe: p.stripe && { color: hex(p.stripe.color), every: p.stripe.every, axis: Math.max(0, AXES.indexOf(p.stripe.axis || 'y')) } }
-        b.s = s / k / Math.max(...(p.stretch || [1])); kindOf(p).draw!(b, p, c, p.glow || 0, p.blink ? b.rand() * TAU : -1)
+        b.s = s / k / Math.max(...(p.stretch || [1])); kindOf(p).draw!(b, p, c, p.material ? MADE_OF[p.material] : Math.max(0, p.glow || 0), p.blink ? b.rand() * TAU : -1)
       })
     } catch (e) { if (e === TOO_MANY) continue; throw e }
     b.pose = null; b.s = s
@@ -612,7 +615,7 @@ function plot({ W, H, depth, id, lum }: Stage, c: Cloud, from: Cloud | null, gro
     let away = 0, stray = 0, x = pos[j], y = pos[j + 1], z = pos[j + 2]
     if (from) { const q = ease(clamp(grow * 1.7 - rnd[i] * .7, 0, 1)), s = (i * 7919 % from.n) * 3, f = 4 * q * (1 - q) * (.1 + rnd[i] * .25); stray = f
       x = mix(from.pos[s], x, q) + nx * f; y = mix(from.pos[s + 1], y, q) + ny * f; z = mix(from.pos[s + 2], z, q) + nz * f }
-    else if (mz < -.05 && !g) continue
+    else if (mz < -.05 && g <= 0) continue
     const a1 = nx * cy + nz * sy
     let u = x * cy + z * sy, w = -x * sy + z * cy, v = y * cp - w * sp; w = y * sp + w * cp
     let f = FAR / (FAR - w) * scale, X0 = ox + u * f, Y0 = oy - v * f
@@ -625,11 +628,14 @@ function plot({ W, H, depth, id, lum }: Stage, c: Cloud, from: Cloud | null, gro
     const x0 = left | 0, y0 = top | 0; if (x0 + size >= W || y0 + size >= H) continue
     let l
     // The points of one lamp come one after another and blink as one.
-    if (g) { const p = phase[i]; if (p < 0) l = g; else { if (p !== blink) { blink = p; wave = .62 + .38 * Math.sin(t * 2.6 + p) } l = g * wave } if (l > 1) l = 1 }
+    if (g > 0) { const p = phase[i]; if (p < 0) l = g; else { if (p !== blink) { blink = p; wave = .62 + .38 * Math.sin(t * 2.6 + p) } l = g * wave } if (l > 1) l = 1 }
     else {
       const my = ny * cp - a2 * sp, h = a1 * hx + my * hy + mz * hz, edge = mz > 0 ? 1 - mz : 1; let d = a1 * lx + my * ly + mz * lz, h8 = 0
       if (d < 0) d = 0; if (h > 0) { h8 = h * h; h8 *= h8; h8 *= h8 }
       l = (.14 + .78 * d + .38 * h8 * h8 * h8 + .16 * edge * edge * edge) * (.86 + .14 * w / rx) + away * 1.4
+      // Metal mirrors what is around it: a bright band, a dark one, and light from below at the far edge. They stay where they are while it turns under them.
+      if (g === METAL) { const q = my * .8 - a1 * .6; let up = 1 - Math.abs(q - .36) * 4.5, down = 1 - Math.abs(q + .44) * 4.5, low = 1 - Math.abs(q + .74) * 5; if (up < 0) up = 0; if (down < 0) down = 0; if (low < 0) low = 0
+        l = (.62 + .6 * up - .44 * down + .3 * low) * (.9 + .1 * w / rx) + away * 1.4 }
     }
     let o = y0 * W + x0
     // Three dots across is by far the most common size, and faster written out.
@@ -651,7 +657,7 @@ function letter({ W, cols, rows, id, lum, code, rgb }: Stage, c: Cloud, ground: 
       let s = 0, o = (R * SY + (k >> 1) * 2) * W + C * SX + (k & 1) * 2
       for (let e = 0; e < 4; e++, o += e === 2 ? W - 1 : 1) { const i = id[o]; if (i < 0) continue
         const j = i * 3, own = luma(cr[j], cr[j + 1], cr[j + 2]), l = photo ? (.12 + .88 * own) * (.55 + .8 * lum[o]) : lum[o] * (tone ? .4 + .7 * own / full : .6 + .5 * own)
-        const m = glow[i] ? 8 : 1 // a lamp outshines what is around it
+        const m = glow[i] > 0 ? 8 : 1 // a lamp outshines what is around it
         s += paper ? .2 + .8 * (1 - Math.min(1, l)) : Math.min(1, l); hits++; sum += m; L += l * m; r += cr[j] * m; g += cr[j + 1] * m; b += cr[j + 2] * m }
       V[k] = s / 4; if (V[k] > most) most = V[k]
     }

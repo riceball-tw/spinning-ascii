@@ -44,6 +44,9 @@ Any part may also have:
 - `at: [x, y, z]`, and `turn: [x, y, z]` in degrees about its own centre, x first, then y, then z. To lay a cylinder along x use `[0, 0, 90]`, along z `[90, 0, 0]`.
 - `color: "#rrggbb"`, or `"ink"` for the ground's own text colour, or a list of colours that repeats take in turn.
 - `glow`: 0.6 to 1.2 makes it a light. A light is drawn flat, with no shading, so keep it to small parts: lamps, screens, flames. `blink: true` makes it pulse.
+- `material`: how it takes the light, when it is not matt. A light (`glow`) has none.
+  - `"metal"` shines in hard bands, and a flat side flashes as it turns. For the one or two big smooth parts that should gleam: a cup, a horn, a blade. On small parts it only looks like noise, so leave those matt.
+  - Anything else is colour and surface: `stripe` for the grain of wood or cloth, `rough` for fur or rock.
 - `stripe: { "color": "#rrggbb", "every": 0.1, "axis": "y" }`: bands of a second colour.
 - `rough`: 0.2 to 0.8 for fur, leaves, rock or bread.
 - `stretch: [x, y, z]`: squash or lengthen any shape.
