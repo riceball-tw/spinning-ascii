@@ -1,18 +1,20 @@
 ---
 // A code box, with its name and its copy button set into the top line.
+import { getLangFromUrl, useTranslations } from '../i18n/utils'
 interface Props { title?: string; what?: string }
-const { title, what = title ?? 'the code' } = Astro.props
+const t = useTranslations(getLangFromUrl(Astro.url)), { title, what = title ?? t('code.code') } = Astro.props
 ---
-<div class="code">{title && <span class="title">{title}</span>}<button type="button" class="copy" aria-label={`Copy ${what}`}>copy</button><slot /></div>
+<div class="code">{title && <span class="title">{title}</span>}<button type="button" class="copy" aria-label={t('code.copy', { what })}>{t('live.copy')}</button><slot /></div>
 
 <script>
   import { $, say } from '../scripts/dom'
+  import { t } from '../scripts/words'
 
   document.addEventListener('click', async e => {
     const button = (e.target as Element).closest<HTMLElement>('.copy'); if (!button) return
     const from = $('textarea, code', button.parentElement!)!, field = from instanceof HTMLTextAreaElement
-    try { await navigator.clipboard.writeText(field ? from.value : from.textContent!); button.textContent = 'copied'; say('Copied.') }
-    catch { field ? from.select() : getSelection()?.selectAllChildren(from); button.textContent = 'selected'; say('Selected. Copy it with your keyboard.') }
-    setTimeout(() => { button.textContent = 'copy' }, 1600)
+    try { await navigator.clipboard.writeText(field ? from.value : from.textContent!); button.textContent = t('live.copied'); say(t('live.copiedSaid')) }
+    catch { field ? from.select() : getSelection()?.selectAllChildren(from); button.textContent = t('live.selected'); say(t('live.selectedSaid')) }
+    setTimeout(() => { button.textContent = t('live.copy') }, 1600)
   })
 </script>

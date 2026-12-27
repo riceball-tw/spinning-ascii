@@ -1,0 +1,134 @@
+---
+layout: ../../layouts/Page.astro
+page: make
+description: "圖形的檔案格式：由簡單實心零件組成的小 JSON 檔。所有形狀與設定，附即時範例和編輯器。"
+heading: 自己做圖形
+figure: coffee machine
+lead: "一個圖形就是一個小 JSON 檔：一串簡單、實心的零件。AI 可以替你寫。這一頁教你看懂、修改，或自己寫一個。"
+groups:
+  editor: 動手試
+  the-object: 格式
+  put-it-in-your-site: 使用
+---
+import Editor from '../../components/Editor.astro'
+import Live from '../../components/Live.astro'
+import Shapes from '../../components/Shapes.astro'
+import Snippet from '../../components/Snippet.astro'
+import { prose } from '../../components/prose'
+import { format, soon } from '../../data'
+import stripes from '../../examples/live/stripes.json?raw'
+import stair from '../../examples/live/stair.json?raw'
+import posts from '../../examples/live/posts.json?raw'
+import cart from '../../examples/live/cart.json?raw'
+import check from '../../examples/check.ts?raw'
+
+export const components = prose
+export const lamp = format.split('```json\n')[1].split('\n```')[0]
+export const yet = soon && 'npm 套件尚未發布。'
+
+## 編輯器 {#editor}
+
+從一個完成的圖形開始，改點什麼：一個顏色、一個尺寸、一整個零件。畫面會隨著你的輸入更新。
+
+<Editor />
+
+## 物體 {#the-object}
+
+```json
+{ "name": "lamp", "ground": "spruce", "tilt": 16, "front": false, "air": "none", "parts": [] }
+```
+
+| 欄位 | 說明 |
+| --- | --- |
+| `name` | 一到三個小寫英文單字。 |
+| `ground` | 繪製時設定的背景：`spruce`、`coal`、`cobalt`、`tomato`、`rose` 或 `paper`。放在頁面上時圖形是透明的，用的是頁面自己的顏色。 |
+| `tilt` | 往下看它的角度，單位是度。大多數東西適合 10 到 25，扁平的適合 35 到 45。 |
+| `front` | 有臉或有正面的東西設為 `true`，例如房子或動物。它面向你時會轉得慢一點。 |
+| `air` | `snow`、`stars` 或 `none`。 |
+| `parts` | 零件清單。這是唯一必填的欄位。 |
+
+x 軸向右，y 軸向上，z 軸朝向你，所以圖形的正面朝 +z。它繞著垂直軸旋轉。單位隨你決定：圖形會自動置中並縮放到合適的大小。
+
+## 形狀 {#shapes}
+
+每個零件都有一個 `shape`。點的座標從零件自己的位置算起；其他形狀則以該位置為中心。
+
+<Shapes />
+
+## 位置與顏色 {#place-and-colour}
+
+任何零件都可以再加上這些。
+
+| 欄位 | 作用 |
+| --- | --- |
+| `at` | 位置：`[x, y, z]`。 |
+| `turn` | 繞著自己的中心轉幾度：`[x, y, z]`，依此順序。要讓圓柱沿著 x 軸躺下，用 `[0, 0, 90]`。 |
+| `color` | `"#rrggbb"`；或 `"ink"`，也就是圖形周圍文字的顏色；或一串顏色，讓重複的零件輪流使用。 |
+| `glow` | 0.6 到 1.2，讓零件變成光源。只用在小零件上，例如燈和螢幕。 |
+| `blink` | 設為 `true`，光源會閃爍。 |
+| `material` | `"glass"` 是透明的：只畫出邊緣和一點反光，裡面的東西看得見。適合圓的東西，平的玻璃會消失。`"metal"` 有對比強烈的光帶，用在大而平滑的零件上最好看。沒有設定時，零件是霧面的。 |
+| `stripe` | 第二種顏色的條紋：`{ "color": "#ffffff", "every": 0.2, "axis": "y" }`。 |
+| `rough` | 0.2 到 0.8，用於毛皮、樹葉、岩石或麵包。 |
+| `stretch` | 壓扁或拉長零件：`[x, y, z]`。 |
+| `repeat` | 零件的複本。下一節說明怎麼用。 |
+
+<Live title="條紋與燈光" json={stripes} />
+
+## 重複與群組 {#repeats-and-groups}
+
+東西做一次，就能放很多次。
+
+### 排成一列 {#in-a-row}
+
+`step` 是複本之間的距離，`twist` 讓每一個比前一個多轉一點。
+
+<Live title="螺旋梯" json={stair} />
+
+### 排成一圈 {#in-a-circle}
+
+用 `at` 把零件放在離中心有點距離的地方，再指定數量。加上 `"axis": "z"`，圓圈就會面向你，例如車輪的輻條。
+
+<Live title="一圈柱子" json={posts} />
+
+### 做成鏡像 {#as-a-mirror-image}
+
+`{ "mirror": "x" }` 會給你零件和它的鏡像：兩隻眼睛、兩隻耳朵、兩片翅膀。
+
+### 組成群組 {#as-a-group}
+
+用 `parts` 取代 `shape` 的零件就是群組。它接受 `at`、`turn`、`color` 和 `repeat`，所以一個輪子可以變成四個。
+
+<Live title="有輪子的推車" json={cart} />
+
+## 怎樣才好看 {#what-looks-good}
+
+- 找出兩三個只屬於這個物體的特徵，並把它們做得比實際更大。以燈塔來說：上窄下寬的塔身、條紋，還有玻璃燈室。
+- 想像一個好玩具：厚實、圓潤，從每一面看都完整，因為背面也會被看到。
+- 大多數好圖形有 12 到 40 個零件，重複的不算。
+- 比整個圖形的 1/40 還細的細節會消失。
+- 相鄰的零件，亮度要有明顯差別，不能只有色相不同。只用一種顏色時，全靠亮度才能分辨。
+- 零件之間必須接觸或重疊。貼在表面上的東西，例如窗戶或眼睛，要凸出大約整個圖形的 1/50。
+
+這裡有一個完整的例子：六個零件組成的檯燈，其中兩個放在同一個群組，讓燈罩和燈泡一起傾斜。
+
+<Live title="desk-lamp.json" json={lamp} />
+
+## 放進你的網站 {#put-it-in-your-site}
+
+**使用 skill。** 把檔案存進放圖形的資料夾，請 agent 產生檔案。也可以自己執行 skill 的指令；路徑的前半段取決於你的 agent 把 skill 放在哪裡。
+
+```sh
+node .claude/skills/spin-create/make.mjs public/spinning-ascii/desk-lamp.json
+```
+
+它會指出是哪個零件有錯，把圖形從六個方向畫成 `desk-lamp-look.png`，再把該資料夾裡的所有圖形做成一個 `spinning-ascii.js`。
+
+**什麼都不用。** 把 JSON 貼進[工作室](/studio/)的輸入列，按**複製 HTML** 放進你的網站，或按**複製連結**傳給別人。
+
+**使用套件。** import 這個 JSON，當成 `figure` 傳入，做法和 [React 與 TypeScript](/docs/#a-figure-of-your-own) 相同。{yet}`check` 會用白話（英文）告訴你圖形哪裡有錯：
+
+<Snippet code={check} lang="ts" />
+
+## 請任何 AI 幫忙 {#ask-any-ai}
+
+沒有 coding agent 的話，就把想要的東西輸入[工作室](/studio/)，再按**做成立體物體**。[登入之後](/docs/#the-studio)，AI 會在那裡畫出來。也可以按**複製提示詞**，交給你平常使用的任何 AI，再把它的回答貼在頁面上任何地方。

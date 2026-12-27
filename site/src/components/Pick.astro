@@ -1,9 +1,10 @@
 ---
 // Changes a CSS variable of the live example above it.
+import { getLangFromUrl } from '../i18n/utils'
 interface Props { name: string; value: string }
-const { name, value } = Astro.props
+const { name, value } = Astro.props, change = { en: 'Change', 'zh-tw': '改變' }[getLangFromUrl(Astro.url)]
 ---
-<label class="pick js-only">Change <code>{name}</code>{' '}<input type="color" value={value} data-var={name} /></label>
+<label class="pick js-only">{change} <code>{name}</code>{' '}<input type="color" value={value} data-var={name} /></label>
 
 <script>
   import { $$ } from '../scripts/dom'

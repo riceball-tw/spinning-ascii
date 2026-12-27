@@ -1,0 +1,33 @@
+---
+// One big figure, one line to type on, and the ways to pass it on. What is on show is always in the address, so that is the link to share.
+import Choice from '../../components/Choice.astro'
+import Look from '../../components/Look.astro'
+import { CDN, format } from '../../data'
+import Page from '../../layouts/Page.astro'
+import { everyLanguage, getLangFromUrl, useTranslations } from '../../i18n/utils'
+import { AIS } from '../../scripts/ai'
+
+export const getStaticPaths = everyLanguage
+const t = useTranslations(getLangFromUrl(Astro.url))
+---
+<Page page="studio" description={t('desk.description')}>
+  <h1 class="sr">{t('desk.title')}</h1>
+  <div id="stage" data-follow><noscript>{t('desk.noscript')}</noscript><div id="bubble" aria-hidden="true"><span class="title"></span><p id="thought"></p></div></div>
+  <div class="desk js-only">
+    <section aria-label={t('desk.what')}>
+      <label class="prompt"><span aria-hidden="true">&gt;</span><input id="say" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label={t('desk.what')} placeholder={t('desk.placeholder')} /><span class="cursor" aria-hidden="true"><span id="mirror"></span></span></label>
+      <p id="read" role="status"></p>
+      <div id="ask" role="group" aria-label={t('desk.ai')} hidden><input id="change" type="text" aria-label={t('desk.change')} placeholder={t('desk.changeHint')} autocomplete="off" enterkeyhint="go" hidden /><button id="make" type="button" class="link"></button><button id="by-hand" type="button" class="link" title={t('desk.byHand')}></button><button id="forget" type="button" class="link" hidden>{t('desk.forget')}</button><span id="working" aria-hidden="true"></span><div id="with"><Choice name="ai" label={t('desk.with')} of={AIS.map(a => [a, a === 'free' ? t('desk.free') : a])}><output id="price"></output></Choice></div></div>
+      <div class="field"><span class="label" id="try">{t('desk.try')}</span><span class="choices" id="tries" role="group" aria-labelledby="try"></span></div>
+      <div class="field"><span class="label" id="share">{t('desk.share')}</span><span class="choices" role="group" aria-labelledby="share"><button type="button" class="link" id="link" title={t('desk.linkHint')}>{t('desk.link')}</button><button type="button" class="link" id="text" title={t('desk.textHint')}>{t('desk.text')}</button></span></div>
+      <div class="field"><span class="label" id="embed">{t('desk.embed')}</span><span class="choices" role="group" aria-labelledby="embed"><button type="button" class="link" id="html" data-src={CDN} title={t('desk.htmlHint')}>{t('desk.html')}</button><button type="button" class="link" id="frame" title={t('desk.frameHint')}>{t('desk.frame')}</button></span></div>
+      <div class="field"><span class="label" id="download">{t('desk.download')}</span><span class="choices" role="group" aria-labelledby="download"><button type="button" class="link" id="gif" title={t('desk.gifHint')}>GIF</button><button type="button" class="link" id="page" title={t('desk.pageHint')}>{t('desk.page')}</button><button type="button" class="link" id="term" title={t('desk.termHint')}>{t('desk.term')}</button><button type="button" class="link" id="site" title={t('desk.siteHint')}>spinning-ascii.js</button></span></div>
+    </section>
+    <Look />
+  </div>
+  <script type="text/plain" id="format" is:inline set:html={format.trim()} ></script>
+</Page>
+
+<script>
+  import '../../scripts/studio'
+</script>

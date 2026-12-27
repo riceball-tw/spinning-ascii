@@ -1,0 +1,114 @@
+---
+import Banner from '../../components/Banner.astro'
+import Frame from '../../components/Frame.astro'
+import Link from '../../components/Link.astro'
+import Snippet from '../../components/Snippet.astro'
+import { best, cap, CDN, engine, held, inWords, loop, names, size, slug, spin } from '../../data'
+import { labelIn, useNames } from '../../i18n/names'
+import type { LanguageKey } from '../../i18n/ui'
+import { everyLanguage, getLangFromUrl, useTranslations } from '../../i18n/utils'
+import Page from '../../layouts/Page.astro'
+import { toTag } from '../../../../src/engine.ts'
+import { showTag } from '../../scripts/tag'
+
+export const getStaticPaths = everyLanguage
+const lang = getLangFromUrl(Astro.url), t = useTranslations(lang), named = useNames(lang)
+const SAID: Record<LanguageKey, Record<'use' | 'add' | 'ask' | 'prompt' | 'loop', string>> = {
+  en: { use: 'Use a built-in figure', add: 'Or add the skill', ask: 'And ask for your own', prompt: '/spin-create a lighthouse, in my hero section', loop: 'Built in, one after another' },
+  'zh-tw': { use: '使用內建圖形', add: '或加入 skill', ask: '再要一個自己的', prompt: '/spin-create 一座燈塔，放在我的主視覺區', loop: '內建圖形，輪流登場' },
+}
+const said = SAID[lang], label = (n: string) => { const text = labelIn(lang, n); return text ? ` label="${text}"` : '' }
+/** A figure, with its name in the language of the page. */
+const shown = (n: string, more = '') => spin(n, {}, label(n) + more)
+---
+<Page page="home" description={t('home.description')}>
+  <div class="first">
+    <Banner text="Spinning ASCII" title="Spinning ASCII" />
+    <div class="manual">
+      {{
+        en: <><h2>Name</h2><p>spinning-ascii - spinning 3D objects, drawn in ASCII, for any web page</p><h2>Synopsis</h2></>,
+        'zh-tw': <><h2>名稱</h2><p>spinning-ascii - 用 ASCII 字元畫成、會旋轉的 3D 物體，任何網頁都能放</p><h2>用法</h2></>,
+      }[lang]}
+      <div class="steps">
+        <Frame title={said.use} what={t('code.both')}><pre class="tag"><code>{'<script src="'}<b>{CDN}</b>{'" defer></script>\n'}<span id="tag" set:html={showTag(toTag(loop[0]))} /></code></pre></Frame>
+        <Snippet code="npx skills add riceball-tw/spinning-ascii" lang="sh" title={said.add} what={t('code.command')} />
+        <Snippet code={said.prompt} title={said.ask} what={t('code.prompt')} />
+      </div>
+      {{
+        en: <><h2>Description</h2><p>Describe an object to your coding agent. It draws the object, checks it from six sides and puts it in your site as one tag. <Link href="/figures/#made">See what one prompt makes.</Link> Drag a figure to spin it, or move the pointer over it to pull it apart.</p></>,
+        'zh-tw': <><h2>說明</h2><p>向你的 coding agent 描述一個物體，它會畫出來、從六個方向檢查，再以一個標籤放進你的網站。<Link href="/figures/#made">看看一句提示詞能做出什麼。</Link>拖曳圖形可以轉動它，把游標移到上面則會把它撥散。</p></>,
+      }[lang]}
+    </div>
+    <div class="show" data-follow>
+      <Fragment set:html={shown(loop[0], ' id="hero"')} />
+      <p class="js-only made-row"><span id="made-label">{said.loop}</span> <button type="button" class="link" id="pause">{t('live.pause')}</button><br /><span role="group" aria-labelledby="made-label">{loop.map((n, i) => <>{' '}<button type="button" class="link" aria-pressed={i ? 'false' : 'true'} data-tag={toTag(n).replace('></', `${label(n)}></`)}>{named(n)}</button></>)}</span></p>
+    </div>
+  </div>
+
+  <section class="manual" aria-labelledby="built-in">
+    <h2 id="built-in">{t('nav.figures')}</h2>
+    {{
+      en: <p>{cap(inWords(names.length))} are built in{best.length < names.length && `, and here are ${inWords(best.length)} of them`}. They sit straight on your page, light or dark. <Link href="/figures/">See them all, with the tag to copy.</Link></p>,
+      'zh-tw': <p>內建 {names.length} 個圖形{best.length < names.length && `，這裡是其中 ${best.length} 個`}。它們直接放在你的頁面上，淺色或深色背景都可以。<Link href="/figures/">看全部圖形，附可複製的標籤。</Link></p>,
+    }[lang]}
+    <div class="wall" data-follow>
+      {best.map(n => <div><Fragment set:html={shown(n)} /><Link href={`/figures/#${slug(n)}`}>{named(n)}</Link></div>)}
+    </div>
+  </section>
+
+  <section class="manual" aria-labelledby="facts">
+    {{
+      en: <>
+        <h2 id="facts">Notes</h2>
+        <dl class="facts">
+          <dt>Size</dt><dd>About {engine} KB gzipped for the engine, once, and 1 KB or less for each figure. One file with all {held} figures of this site in it is {size} KB. There are no dependencies.</dd>
+          <dt>Colours</dt><dd>Two CSS variables, <code>--ascii-color</code> and <code>--ascii-ground</code>. They can point at the ones your site already has, so dark mode and hover need nothing extra. <Link href="/docs/#colours">How colours work</Link></dd>
+          <dt>Settings</dt><dd>Speed, letters, size and bounce are attributes on the tag, so one figure can look different in two places. <Link href="/docs/#settings">All the settings</Link></dd>
+          <dt>Input</dt><dd>A built-in name, any words, any emoji, a list of numbers, a picture, or a small JSON file that you or an AI can write. <Link href="/make/">The format</Link></dd>
+          <dt>Works in</dt><dd>Anything that shows a web page. The tag is a web component, so plain HTML is enough, and React, Vue, Svelte, Angular, Solid and others take it as it is. There is an iframe for places that allow no scripts, and a program for the terminal. <Link href="/docs/#other-frameworks">Find yours</Link></dd>
+          <dt>Manners</dt><dd>Figures off screen do no work, several on screen share a time budget, and they hold still for people who ask for less motion.</dd>
+        </dl>
+        <h2>See also</h2>
+        <p><Link href="/docs/">Docs</Link>, <Link href="/figures/">Figures</Link>, <Link href="/make/">Make</Link>, and <Link href="/studio/">the studio</Link>, where you can type anything, watch it spin and send it to a friend.</p>
+      </>,
+      'zh-tw': <>
+        <h2 id="facts">附註</h2>
+        <dl class="facts">
+          <dt>大小</dt><dd>引擎 gzip 後約 {engine} KB，只需載入一次，每個圖形再加 1 KB 以內。把本站全部 {held} 個圖形放進同一個檔案是 {size} KB。沒有任何相依套件。</dd>
+          <dt>顏色</dt><dd>兩個 CSS 變數：<code>--ascii-color</code> 和 <code>--ascii-ground</code>。可以直接指向你網站現有的變數，深色模式和 hover 都不必另外處理。<Link href="/docs/#colours">顏色怎麼運作</Link></dd>
+          <dt>設定</dt><dd>速度、字元、大小和彈跳都是標籤上的屬性，所以同一個圖形在兩個地方可以長得不一樣。<Link href="/docs/#settings">所有設定</Link></dd>
+          <dt>輸入</dt><dd>內建名稱、任何文字、任何 emoji、一串數字、一張圖片，或一個由你或 AI 寫的小 JSON 檔。<Link href="/make/">檔案格式</Link></dd>
+          <dt>適用環境</dt><dd>任何能顯示網頁的地方。標籤本身是 web component，純 HTML 就夠用，React、Vue、Svelte、Angular、Solid 等框架也能直接使用。不允許 script 的地方有 iframe，終端機則有專用程式。<Link href="/docs/#other-frameworks">找到你用的框架</Link></dd>
+          <dt>禮貌</dt><dd>畫面外的圖形不做任何運算，畫面上的多個圖形共用一份時間預算；使用者要求減少動態時，圖形會靜止不動。</dd>
+        </dl>
+        <h2>另請參閱</h2>
+        <p><Link href="/docs/">文件</Link>、<Link href="/figures/">圖形</Link>、<Link href="/make/">自製</Link>，還有<Link href="/studio/">工作室</Link>：在那裡可以輸入任何東西，看它轉起來，再傳給朋友。</p>
+      </>,
+    }[lang]}
+  </section>
+</Page>
+
+<script>
+  import { $, $$ } from '../../scripts/dom'
+  import { tagOf, turn } from '../../scripts/look'
+  import { showTag } from '../../scripts/tag'
+  import { t } from '../../scripts/words'
+
+  const names = $$<HTMLButtonElement>('[data-tag]'), tag = $('#tag')!, hero = $('#hero')!, pause = $('#pause')!, EACH = 7000
+  let at = 0, due = 0
+  function show(i: number) {
+    at = i; turn(hero, names[i].dataset.tag!)
+    names.forEach((n, k) => n.setAttribute('aria-pressed', String(k === i)))
+  }
+  // One figure after another, but not while somebody is busy with this one, or cannot see it.
+  const busy = () => document.hidden || hero.getBoundingClientRect().bottom < 0 || !!$('.show:hover, .steps:hover, .show :focus-visible, .steps :focus-visible')
+  function next() { if (busy()) { due = window.setTimeout(next, 1500); return } show((at + 1) % names.length); due = window.setTimeout(next, EACH) }
+  function play(on: boolean) { clearTimeout(due); due = on ? window.setTimeout(next, EACH) : 0; pause.textContent = t(on ? 'live.pause' : 'live.play') }
+  names.forEach((n, i) => { n.onclick = () => { play(false); show(i) } })
+  pause.onclick = () => { const on = !due; if (on) show((at + 1) % names.length); play(on) }
+  play(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+
+  // the tag beside it keeps up with the settings
+  const keep = () => { tag.innerHTML = showTag(tagOf(hero)) }
+  new MutationObserver(keep).observe(hero, { attributes: true, attributeFilter: ['figure', 'chars', 'cell', 'speed', 'bounce', 'style'] }); keep()
+</script>

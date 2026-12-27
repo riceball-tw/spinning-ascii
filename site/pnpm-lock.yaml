@@ -8,9 +8,15 @@ importers:
 
   .:
     dependencies:
+      '@astrojs/markdown-satteri':
+        specifier: ^0.5.1
+        version: 0.5.1
       '@astrojs/mdx':
         specifier: ^8.2.1
         version: 8.2.1(@astrojs/markdown-satteri@0.5.1)(astro@7.5.3(yaml@2.9.1))
+      '@fontsource/fusion-pixel-12px-monospaced-tc':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/vt323':
         specifier: ^6.0.0
         version: 6.0.0
@@ -300,6 +306,9 @@ packages:
 
   '@emnapi/wasi-threads@2.2.0':
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
+
+  '@fontsource/fusion-pixel-12px-monospaced-tc@6.0.0':
+    resolution: {integrity: sha512-1ksdSkdYjXQ50myrOs+xwFLInCrwiZ9tcLD+lVPyKThpQgDnlU0IiTVg2q4YSkT7HyxnN5N+2dtACxHeI7cmfw==}
 
   '@fontsource/vt323@6.0.0':
     resolution: {integrity: sha512-PXx7lCjBSjVHvZcPi8UbTrfTVDRLbpR9g+lvx0BgxWl+ilU4/lgQj+MB7vwK68Gdn21WE5ZDOFjY8zjAhXRgdw==}
@@ -2037,6 +2046,8 @@ snapshots:
   '@emnapi/wasi-threads@2.2.0':
     dependencies:
       tslib: 2.9.1
+
+  '@fontsource/fusion-pixel-12px-monospaced-tc@6.0.0': {}
 
   '@fontsource/vt323@6.0.0': {}
 

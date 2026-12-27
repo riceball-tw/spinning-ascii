@@ -1,4 +1,7 @@
 ---
+import { defaultLang, languageTags } from '../i18n/ui'
+import { getLangFromUrl } from '../i18n/utils'
 interface Props { of: string[] }
+const lang = getLangFromUrl(Astro.url)
 ---
-{new Intl.ListFormat('en-GB').formatToParts(Astro.props.of).map(p => p.type === 'element' ? <code>{p.value}</code> : p.value)}
+{new Intl.ListFormat(lang === defaultLang ? 'en-GB' : languageTags[lang]).formatToParts(Astro.props.of).map(p => p.type === 'element' ? <code>{p.value}</code> : p.value)}

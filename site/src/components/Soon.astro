@@ -1,5 +1,10 @@
 ---
 import { REPO, soon } from '../data'
+import { getLangFromUrl } from '../i18n/utils'
 import Link from './Link.astro'
+const lang = getLangFromUrl(Astro.url)
 ---
-{soon && <p class="note"><b>{soon}</b> It is coming. Until then, use <Link href="/docs/#plain-html">the script and the tag</Link>, or clone <a href={REPO}>the repository</a>, run <code>npm install && npm pack</code> and install the file that makes.</p>}
+{soon && <p class="note">{{
+  en: <><b>{soon}</b> It is coming. Until then, use <Link href="/docs/#plain-html">the script and the tag</Link>, or clone <a href={REPO}>the repository</a>, run <code>npm install && npm pack</code> and install the file that makes.</>,
+  'zh-tw': <><b>npm 套件尚未發布。</b>很快就會有。在那之前，請使用 <Link href="/docs/#plain-html">script 與標籤</Link>，或把<a href={REPO}>儲存庫</a> clone 下來，執行 <code>npm install && npm pack</code>，再安裝產生的檔案。</>,
+}[lang]}</p>}

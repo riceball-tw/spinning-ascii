@@ -1,0 +1,364 @@
+---
+layout: ../../layouts/Page.astro
+page: docs
+description: "把旋轉的 ASCII 圖形放進網頁：一句提示詞、純 HTML、React 或任何其他框架都可以，顏色由你決定。"
+heading: 使用方式
+figure: computer
+lead: "一個圖形就是頁面裡的一個標籤。有這個 skill 的 AI 可以替你畫一個新的並放好，你也可以自己動手。兩種方式這一頁都會說明。"
+groups:
+  quick-start: 開始
+  colours: 外觀
+  words-emoji-and-numbers: 輸入
+  in-a-terminal: 更多
+---
+import Grounds from '../../components/Grounds.astro'
+import Letters from '../../components/Letters.astro'
+import Link from '../../components/Link.astro'
+import Live from '../../components/Live.astro'
+import Names from '../../components/Names.astro'
+import Pick from '../../components/Pick.astro'
+import Snippet from '../../components/Snippet.astro'
+import Soon from '../../components/Soon.astro'
+import { prose } from '../../components/prose'
+import { CDN, engine, inside, size, soon } from '../../data'
+import angular from '../../examples/angular.ts?raw'
+import hero from '../../examples/hero.tsx?raw'
+import lighthouse from '../../examples/lighthouse.tsx?raw'
+import mug from '../../examples/mug.tsx?raw'
+import spinningAscii from '../../examples/spinning-ascii.tsx?raw'
+import add from '../../examples/add.ts?raw'
+import mount from '../../examples/mount.ts?raw'
+import picture from '../../examples/picture.ts?raw'
+
+export const components = prose
+export const yet = soon && 'npm 套件尚未發布。'
+
+## 快速開始 {#quick-start}
+
+把 skill 加進你的 coding agent。Claude Code、Cursor、Codex 等工具都能用。
+
+```sh
+npx skills add riceball-tw/spinning-ascii
+```
+
+接著說你要什麼、放在哪裡、看起來要怎樣。
+
+```txt
+/spin-create 一座燈塔，放在我的主視覺區，全部用我們的主色
+```
+
+agent 會依序：
+
+1. 把物體寫成一個小 JSON 檔，例如 `lighthouse.json`；
+2. 從六個方向把它畫出來，看過之後修正有問題的地方；
+3. 產生一個 `spinning-ascii.js`，裡面有引擎和你所有的圖形；
+4. 把 script 和 `<spinning-ascii>` 標籤放進你的頁面。
+
+網站本身不需要安裝任何東西。引擎 gzip 後約 {engine} KB，不管做了多少圖形，檔案裡都只有一份。每個圖形再加大約 1 KB 或更少。
+
+### 說明外觀 {#say-how-it-should-look}
+
+圖形的外觀不屬於物體本身。顏色寫在 CSS，其餘寫在標籤上，所以同一個圖形在兩個地方可以長得不一樣。
+
+| 你說 | agent 會寫 |
+| --- | --- |
+| 用我們的品牌色 | `--ascii-color: var(--accent)` |
+| 黑白，跟文字一樣 | `--ascii-color: currentColor` |
+| 放在深藍色方塊上 | `--ascii-ground: #0b1736` |
+| 慢一點、不動、反向 | `speed="0.4"`、`speed="0"`、`speed="-1"` |
+| 字元放大、畫得更細 | `cell="10"`、`cell="4"` |
+| 像老廣告那樣彈跳 | `bounce` |
+| 只用 0 和 1、只用線條、用我們的名字 | `chars="binary"`、`chars="lines"`、`chars="ACME "` |
+
+### 之後再修改 {#change-it-later}
+
+再說一次就好：「慢一點」、「屋頂改成紅色」、「頁尾加一隻鯨魚」。換顏色、速度或字元，只會改到 CSS 或標籤，不需要重新產生檔案。要改物體本身，就是改它的 JSON，agent 會重新產生檔案。
+
+## 純 HTML {#plain-html}
+
+檔案載入一次，標籤想用幾次都可以。
+
+```html index.html
+<script src="spinning-ascii/spinning-ascii.js" defer></script>
+
+<spinning-ascii figure="rocket"></spinning-ascii>
+<spinning-ascii figure="heart"></spinning-ascii>
+```
+
+取得這個檔案有三種方式：
+
+- **從你的 agent。** skill 會把它寫進網站的公開資料夾，裡面有你自己的圖形。
+- **從工作室。** [打開工作室](/studio/)，選一個或輸入任何東西，再按 **spinning-ascii.js**。它會儲存含有該圖形的檔案，並顯示標籤。
+- **從本站。** <Link href="/spinning-ascii.js" download>下載 spinning-ascii.js</Link>，gzip 後 {size} KB，裡面有[圖形頁](/figures/)上的所有圖形。
+
+每一份檔案都認得 <Names of={inside} />，也認得文字、emoji 和數字。[其他圖形](/figures/#presets)只存在於產生時有加入它們的檔案裡。
+
+### 大小與比例 {#size-and-shape}
+
+圖形會填滿可用的寬度，比例是 5:4，用一般的 CSS 就能調整大小。高的物體放在高的方框裡比較好看；寬度低於 130 像素左右時，字元太少，看不出是什麼。
+
+<Live css={`.badge { width: 180px }
+.poster { width: 200px; aspect-ratio: 4 / 5 }`} html={`<spinning-ascii class="badge" figure="heart"></spinning-ascii>
+<spinning-ascii class="poster" figure="rocket"></spinning-ascii>`} />
+
+script 執行之前，標籤沒有高度。加上這一行先把位置留好，頁面就不會跳動：
+
+```css
+spinning-ascii { display: block; aspect-ratio: 5 / 4 }
+```
+
+## React 與 TypeScript {#react-and-typescript}
+
+<Soon />
+
+```sh
+npm i spinning-ascii
+```
+
+<Snippet code={hero} lang="tsx" title="hero.tsx" />
+
+需要 React 18 以上。它接受所有 `<div>` 屬性，會轉交 `ref`，也能在伺服器端渲染。[設定](#settings)就是同名的 props。顏色不是 props：像上面那樣寫在 `style`，或寫在任何樣式表裡。
+
+### 使用自己的圖形 {#a-figure-of-your-own}
+
+直接 import JSON 檔即可。TypeScript 需要 `"resolveJsonModule": true`，大多數專案範本都已經設好。
+
+<Snippet code={lighthouse} lang="tsx" />
+
+用 TypeScript 寫的圖形會逐一檢查每個形狀。漏了尺寸，編輯器就會告訴你。
+
+<Snippet code={mug} lang="tsx" />
+
+### 不用套件 {#without-the-package}
+
+React 也可以使用 skill 或工作室產生的檔案。照[純 HTML](#plain-html) 的方式用 script 標籤載入，再用這個小包裝讓標籤有型別：
+
+<Snippet code={spinningAscii} lang="tsx" title="spinning-ascii.tsx" />
+
+## 其他框架 {#other-frameworks}
+
+`<spinning-ascii>` 是 web component，瀏覽器本身就認得這個標籤，所以任何框架都能用，不用框架也行。不必等誰做好包裝：照[純 HTML](#plain-html) 載入檔案，再把標籤寫進任何樣板即可。
+
+使用套件的話，每個框架各有一個 import。它會載入標籤，在伺服器端執行也安全。前四個還會讓 TypeScript 和編輯器知道標籤接受什麼。{yet}
+
+| 你使用 | 寫法 |
+| --- | --- |
+| Vue、Nuxt | `import { SpinningAscii } from 'spinning-ascii/vue'`<br />`<SpinningAscii :figure="lighthouse" />` |
+| Svelte、SvelteKit | `import 'spinning-ascii/svelte'`<br />`<spinning-ascii figure={lighthouse}></spinning-ascii>` |
+| Solid | `import 'spinning-ascii/solid'`<br />`<spinning-ascii prop:figure={lighthouse} />` |
+| Preact | `import 'spinning-ascii/preact'`<br />`<spinning-ascii figure={lighthouse} />` |
+| Angular | `import 'spinning-ascii/tag'`<br />`<spinning-ascii [figure]="lighthouse"></spinning-ascii>` |
+| Lit | `import 'spinning-ascii/tag'`<br />`<spinning-ascii .figure=${lighthouse}></spinning-ascii>` |
+| Astro | 在 `<script>` 裡 `import 'spinning-ascii/tag'`<br />`<spinning-ascii figure={JSON.stringify(lighthouse)}></spinning-ascii>` |
+
+`lighthouse` 是 import 進來的 JSON 檔。所有[設定](#settings)的用法都一樣，例如 `:speed="0.5"` 或 `[bounce]="true"`。有兩個框架需要多做一件事：
+
+- **Angular** 要告訴它這個標籤不是寫錯：在元件加上 `schemas: [CUSTOM_ELEMENTS_SCHEMA]`。
+- **Vue** 如果用檔案而不是套件，會把標籤當成找不到的元件。請在編譯器選項把 `isCustomElement` 設為 `tag => tag === 'spinning-ascii'`。
+
+<Snippet code={angular.replace(/^.*\n/, '')} lang="ts" title="hero.component.ts" />
+
+想在標籤上寫名稱而不是資料，就先把圖形加入一次。之後整個網站都能用 `figure="lighthouse"`。
+
+<Snippet code={add} lang="ts" />
+
+### htmx、Alpine、Turbo 與 jQuery {#htmx-alpine-turbo-and-jquery}
+
+不需要串接任何東西。標籤一出現在頁面上就會自己啟動，屬性改變時也會跟著更新。
+
+### WordPress、Webflow、Shopify 與其他架站工具 {#wordpress-webflow-shopify-and-other-site-builders}
+
+把這段貼進可以放自訂 HTML 的區塊。每個頁面只需要一次 script。
+
+<Snippet code={`<script src="${CDN}" defer></script>
+<spinning-ascii figure="cat"></spinning-ascii>`} lang="html" />
+
+自己的圖形可以用單引號直接寫進標籤：`figure='{"parts": [...]}'`。
+
+### 不允許 script 的地方 {#where-no-script-is-allowed}
+
+有些地方只接受 iframe，或只接受連結。在[工作室](/studio/)做出你要的東西，再按**複製 iframe**，就會得到像這樣的一行：
+
+<Snippet code={`<iframe src="${new URL('/spinning-ascii/embed/', 'https://riceball-tw.github.io')}#cat&bounce" title="貓，旋轉中" width="400" height="320" style="border: 0"></iframe>`} lang="html" />
+
+Notion 等工具只需要裡面的網址。連這樣都不行的地方，例如電子郵件或 README，工作室可以存成 GIF。
+
+### 在單元測試裡 {#in-your-unit-tests}
+
+jsdom 和 happy-dom 無法繪圖。在那裡，標籤和元件會帶著名稱與屬性出現在頁面上，內容則是空的。你不需要任何 mock。
+
+### 手動啟動 {#by-hand}
+
+`mount` 會在任何元素裡轉動一個圖形，並填滿該元素。
+
+<Snippet code={mount} lang="ts" />
+
+## 顏色 {#colours}
+
+有兩個 CSS 變數。可以設在圖形上，也可以設在它外層的任何元素上，就像設定 `color` 一樣。
+
+| 變數 | 作用 |
+| --- | --- |
+| `--ascii-color` | 整個圖形用一種顏色。沒有設定時，圖形保留自己的顏色。 |
+| `--ascii-ground` | 背景色。沒有設定時，圖形是透明的，並會調整那些在頁面背景上看不見的顏色。 |
+
+任何 CSS 顏色都可以，包括 `color-mix()` 和 `light-dark()`。沒有顏色屬性或 props：只有這一種方式，要找也只有一個地方。
+
+### 使用網站現有的顏色 {#use-a-colour-your-site-already-has}
+
+在 `:root` 把 `--ascii-color` 指向你自己的變數，所有圖形就會跟著它。
+
+<Live css={`:root { --accent: #e8553a; --ascii-color: var(--accent) }
+.badge { border: 3px solid var(--accent) }`} html={`<b class="badge">全新行程</b>
+<spinning-ascii figure="helix"></spinning-ascii>`} />
+
+<Pick name="--accent" value="#e8553a" />
+
+### 讓某個圖形不一樣 {#treat-one-figure-differently}
+
+離圖形比較近的值優先。`initial` 會讓圖形恢復自己的顏色。
+
+<Live css={`:root { --ascii-color: currentColor }
+.mascot { --ascii-color: initial }`} html={`<spinning-ascii figure="cat"></spinning-ascii>
+<spinning-ascii figure="cat" class="mascot"></spinning-ascii>`} />
+
+`currentColor` 是圖形周圍文字的顏色，用它就會得到黑白效果。
+
+### 加上背景 {#give-it-a-background}
+
+<Live css={`.night { --ascii-ground: #101820 }`} html={`<spinning-ascii figure="planet" class="night"></spinning-ascii>`} />
+
+內建圖形在繪製時，都以下面其中一種底色為準。它們只是顏色，喜歡哪個就複製它的值：
+
+<Grounds />
+
+### 深色模式 {#dark-mode}
+
+如果你的變數在深色模式會改變，圖形也會跟著變。也可以一次給兩種顏色：
+
+<Live css={`:root { --ascii-color: light-dark(#a3301c, #ffc46b) }`} html={`<spinning-ascii figure="rocket"></spinning-ascii>`} />
+
+`light-dark()` 依據頁面的 `color-scheme`。在本站的設定裡選一個淺色或深色主題，就能看到它改變。
+
+### Hover {#hover}
+
+<Live css={`a:hover { --ascii-color: tomato }`} html={`<a href="../figures/#cat">
+<spinning-ascii figure="cat"></spinning-ascii>
+認識這隻貓</a>`} />
+
+## 設定 {#settings}
+
+顏色以外的一切都是標籤上的屬性。名稱和 React 的 props、`mount` 的選項都相同。
+
+| 名稱 | 作用 |
+| --- | --- |
+| `figure` | 名稱、任何文字、一串數字，或圖形 JSON。 |
+| `speed` | 1 是正常速度，0 是靜止，小於 0 會反方向轉。 |
+| `cell` | 一個字元的寬度，單位是像素。預設依圖形大小取 4 到 7。 |
+| `chars` | 用來繪製的字元：`all`、`classic`、`lines`、`binary`，或自訂字元。 |
+| `bounce` | 圖形會[變大又縮小](#bounce)。只寫名稱是正常幅度，`0.5` 是一半，`2` 是兩倍。 |
+| `label` | 螢幕報讀器唸出的內容。預設是圖形的名稱。 |
+| `controls` | 顯示[調整面板](#adjust-panel)。 |
+
+<Live html={`<spinning-ascii figure="donut" speed="-2" cell="10"></spinning-ascii>`} />
+
+### 字元 {#letters}
+
+<Letters />
+
+### 彈跳 {#bounce}
+
+文字朝你跳過來，像 1998 年的廣告。任何圖形都適用，轉動或靜止都可以。
+
+<Live html={`<spinning-ascii figure="特價！" speed="0" bounce></spinning-ascii>
+<spinning-ascii figure="heart" bounce="0.5"></spinning-ascii>`} />
+
+它不會超過沒有 `bounce` 時的大小，所以周圍的東西不會移動。
+
+## 調整面板 {#adjust-panel}
+
+在圖形加上 `controls`，上面就會出現 **Adjust** 按鈕（面板本身是英文）。可以手動改變底色、顏色、字元、大小、速度和彈跳，再複製完成的標籤。在 React 裡，面板會改為顯示元件的寫法。
+
+<Live html={`<spinning-ascii figure="cat" controls></spinning-ascii>`} />
+
+調到滿意之後就拿掉 `controls`，除非你也想讓訪客使用它。
+
+## 工作室 {#the-studio}
+
+[工作室](/studio/)是拿來玩的頁面。輸入名稱、任何文字、emoji 或一些數字，或把圖片拖進去，再改設定，改到喜歡為止。接著把它傳出去：
+
+- **複製連結。** 連結裡裝著全部內容，包括圖形和設定，所以打開的人看到的和你一樣。不會上傳任何東西，也沒有人需要帳號。
+- **複製成文字。** 你看到的那一格畫面，以純文字字元呈現。
+- **複製 HTML。** 給自己網站用的兩行：script 和標籤，自己的圖形會直接寫在標籤裡。貼在要顯示圖形的位置即可。
+- **複製 iframe。** 同樣的東西濃縮成一行，給[不接受 script 的頁面](#where-no-script-is-allowed)。
+- **GIF。** 循環播放的一圈，適合無法執行 script 的地方：聊天室、README、電子郵件。
+- **網頁。** 一個可以單獨打開的 HTML 檔。
+- **終端機程式。** 一個用 Node 執行的檔案。
+- **spinning-ascii.js。** [純 HTML](#plain-html) 用的檔案，裡面有你的圖形，適合想自己託管的人。
+
+如果想要的東西還沒有人畫過，就輸入它，再按**做成立體物體**。AI 會當場畫出來，畫好就是你的，可以和其他圖形一樣分享。任何圖形也都可以直接說要改什麼。
+
+這是本站唯一需要帳號的功能。第一次使用時，會開啟一個視窗讓你登入 [OpenRouter](https://openrouter.ai/)，由它提供本頁一把金鑰，用來詢問你選的 AI。**免費**不用花錢，但 OpenRouter 會限制每天的使用次數。**Claude**、**GPT** 和 **Gemini** 從你自己在那裡的額度扣款。每次登入最多可花 2 美元，一天後失效；兩項都能在登入時修改。你輸入的內容會送到 OpenRouter 和那個 AI。金鑰不會儲存：關閉或重新整理頁面後就會忘記。
+
+如果想用你平常使用的 AI，就按**複製提示詞**，交給那個 AI，再把它的回答貼在頁面上任何地方。
+
+## 文字、emoji 與數字 {#words-emoji-and-numbers}
+
+不是已知名稱的內容，都會從實心方塊切出來，任何語言都可以。兩個以上的數字會變成柱子，有給標籤就會一起顯示。
+
+<Live html={`<spinning-ascii figure="你好"></spinning-ascii>
+<spinning-ascii figure="週一 3, 週二 5, 週三 9"></spinning-ascii>`} />
+
+想轉的是「tree」這個字而不是那棵樹，就加上引號：`figure="'tree'"`。
+
+## 圖片 {#pictures}
+
+背景單純或透明的標誌和圖畫，會去背並加上厚度。照片則會依明暗做成浮雕。
+
+最快的方式是用[工作室](/studio/)：把圖片拖進去，再下載 **spinning-ascii.js**。在程式碼裡則是 `fromImage`。{yet}
+
+<Snippet code={picture} lang="ts" />
+
+圖片必須來自你自己的網站，或在傳送時附上允許讀取的標頭。
+
+## 自己的物體 {#your-own-objects}
+
+物體是一個小 JSON 檔：一串方塊、球、管子和其他簡單的零件。AI 可以替你寫，你也可以閱讀、修改或自己寫一個。[檔案格式，以及可以試寫的編輯器](/make/)，有專屬的頁面。
+
+## 在終端機 {#in-a-terminal}
+
+內建圖形、數字和圖形檔案也能以全彩在終端機裡轉動。按 Ctrl-C 停止。{yet}
+
+```sh
+npx spinning-ascii cat
+npx spinning-ascii "mon 3, tue 5, wed 9" --ground cobalt
+npx spinning-ascii rocket --bounce
+npx spinning-ascii lighthouse.json
+```
+
+文字需要字型，而終端機程式沒有字型。[工作室](/studio/)可以把文字存下來：按**終端機程式**，就會得到一個用 Node 執行的檔案。
+
+## 速度與大小 {#speed-and-size}
+
+- 引擎 gzip 後約 {engine} KB，沒有相依套件。一個頁面只載入一次。
+- 圖形快進入畫面時才會組裝，在畫面外或隱藏的分頁裡不做任何運算。放了五十個圖形的頁面，載入速度和只放幾個一樣快。
+- 同時出現在畫面上的圖形共用一份時間預算。數量很多時會輪流繪製，但仍以正確的速度轉動。
+- 小圖形用的點比大圖形少。
+
+## 無障礙 {#accessibility}
+
+- 圖形是一張有名稱的圖片，例如「cat, spinning, drawn in characters」。預設名稱是英文，設定 `label` 就能換成中文或更貼切的說法。
+- 按 Tab 可以移到圖形上，左右方向鍵可以推著它轉。
+- 使用 `prefers-reduced-motion` 時，圖形會靜止，也不彈跳。仍然可以拖曳，也仍然跟隨你的顏色。
+- 在觸控螢幕上，橫向拖曳會轉動圖形，上下拖曳則照常捲動頁面。
+
+## 運作原理 {#how-it-works}
+
+圖形會經過四個步驟：輸入、配方、點雲、字元。
+
+1. 讀取輸入內容，變成**配方**，也就是一小段 JSON。
+2. 依配方組成**點雲**：物體表面上的數萬個點，每個點都有方向和顏色。
+3. 每一格畫面都會把點雲轉動、打光，再壓平到字元格線上。
+4. 格線的每一格再分成八個部分，畫上形狀最符合其中明暗的字元。邊緣能保持銳利，就是因為這樣。
+
+全部都在同一個檔案裡：[src/engine.ts](https://github.com/riceball-tw/spinning-ascii/blob/main/src/engine.ts)。

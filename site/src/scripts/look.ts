@@ -52,7 +52,7 @@ export function ground(name?: string) { usual = name; wear() }
 /** Turns a figure on show into another one, and gives its tag as it stands. */
 export function turn(figure: HTMLElement, tag: string) {
   const t = document.createElement('template'); t.innerHTML = tag; const next = t.content.firstElementChild as HTMLElement
-  own.set(figure, said(next)); figure.setAttribute('figure', next.getAttribute('figure')!); wear()
+  own.set(figure, said(next)); figure.setAttribute('figure', next.getAttribute('figure')!); set(figure, 'label', next.getAttribute('label') ?? undefined); wear()
 }
 /** The tag of a figure on show, as it stands. */
 export const tagOf = (figure: HTMLElement) => toTag(figure.getAttribute('figure')!, said(figure))

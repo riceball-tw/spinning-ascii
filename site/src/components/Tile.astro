@@ -1,8 +1,12 @@
 ---
 import { cap, madeText, names, spin, type Settings } from '../data'
 import { toTag } from '../../../src/engine.ts'
+import { labelIn, useNames } from '../i18n/names'
+import { getLangFromUrl, useTranslations } from '../i18n/utils'
 import Tag from './Tag.astro'
+
+const lang = getLangFromUrl(Astro.url), t = useTranslations(lang)
 interface Props { figure: string; look?: Settings; title?: string; note?: string; id?: string; /** Its heading, one below the one above it. */ level?: 'h3' | 'h4' }
-const { figure, look = {}, title = cap(figure), note, id, level: Title = 'h3' } = Astro.props, tag = toTag(figure, look)
+const { figure, look = {}, title = cap(useNames(lang)(figure)), note, id, level: Title = 'h3' } = Astro.props, tag = toTag(figure, look), label = labelIn(lang, figure)
 ---
-<div class="tile" id={id}><Fragment set:html={names.includes(figure) || figure in madeText ? spin(figure, look) : tag} /><Title>{title}</Title>{note && <p>{note}</p>}<slot name="note" /><Tag tag={tag} what={`the tag for ${title}`} />{Astro.slots.has('default') && <p class="links"><slot /></p>}</div>
+<div class="tile" id={id}><Fragment set:html={names.includes(figure) || figure in madeText ? spin(figure, look, label && ` label="${label}"`) : tag} /><Title>{title}</Title>{note && <p>{note}</p>}<slot name="note" /><Tag tag={tag} what={t('code.tag', { what: title })} />{Astro.slots.has('default') && <p class="links"><slot /></p>}</div>

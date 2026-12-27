@@ -1,6 +1,7 @@
 ---
 // Every page. A page in Markdown gives its title and the rest in its frontmatter, and gets its head and contents from here.
 import type { MarkdownHeading } from 'astro'
+import han from '@fontsource/fusion-pixel-12px-monospaced-tc/files/fusion-pixel-12px-monospaced-tc-extra-400-normal.woff2?url'
 import vt323 from '@fontsource/vt323/files/vt323-latin-400-normal.woff2?url'
 import library from '../../../package.json'
 import Contents from '../components/Contents.astro'
@@ -8,15 +9,22 @@ import Head from '../components/Head.astro'
 import Link from '../components/Link.astro'
 import Look from '../components/Look.astro'
 import { GROUNDS, REPO } from '../data'
+import { labelIn } from '../i18n/names'
+import { defaultLang, languages, languageShortNames, languageTags, type LanguageKey } from '../i18n/ui'
+import { getLangFromUrl, getPathFromUrl, liveWords, useTranslatedPath, useTranslations } from '../i18n/utils'
 import { url } from '../url'
 import '../styles/site.css'
 
-interface About { title: string; description: string }
+/** The pages, and where each is. Its name here is also its title in banner letters, which are English in every language. */
+const PAGES = { home: '/', docs: '/docs/', figures: '/figures/', make: '/make/', studio: '/studio/' }
+interface About { page: keyof typeof PAGES; description: string }
 interface Written extends About { heading: string; lead: string; figure: string; /** Where each group of the contents begins: the id of its first heading, and the group's name. */ groups: Record<string, string> }
 type Props = About | { frontmatter: Written; headings: MarkdownHeading[] }
 const written = 'frontmatter' in Astro.props ? Astro.props : undefined
-const { title, description } = 'frontmatter' in Astro.props ? Astro.props.frontmatter : Astro.props, name = title.toLowerCase(), full = name === 'home' ? 'Spinning ASCII' : `${title} | Spinning ASCII`
-const pages = { '/': 'Home', '/docs/': 'Docs', '/figures/': 'Figures', '/make/': 'Make', '/studio/': 'Studio' }
+const { page: name, description } = 'frontmatter' in Astro.props ? Astro.props.frontmatter : Astro.props
+const lang = getLangFromUrl(Astro.url), t = useTranslations(lang), to = useTranslatedPath(lang), title = t(`nav.${name}`), full = name === 'home' ? 'Spinning ASCII' : `${title} | Spinning ASCII`
+const others = (Object.keys(languages) as LanguageKey[]).filter(l => l !== lang), here = (l: LanguageKey) => to(getPathFromUrl(Astro.url), l)
+const words = name === 'studio' ? liveWords(lang, 'live', 'studio') : liveWords(lang, 'live')
 
 // The page wears one of the engine's own grounds: the theme chosen in the settings, or else paper, and spruce in the dark.
 const light = (hex: string) => [1, 3, 5].reduce((sum, i) => sum + parseInt(hex.slice(i, i + 2), 16), 0) > 420
@@ -24,21 +32,25 @@ const wear = (g: string, on = '') => `:root${on} { --ground: ${GROUNDS[g].ground
 const themes = `${wear('paper')} @media (prefers-color-scheme: dark) { ${wear('spruce')} } ${Object.keys(GROUNDS).map(g => wear(g, `[data-theme=${g}]`)).join(' ')}`
 ---
 <!DOCTYPE html>
-<html lang="en">
+<html lang={languageTags[lang]}>
   <head>
     <meta charset="utf-8" />
     <title>{full}</title>
     <meta name="description" content={description} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    {(Object.keys(languages) as LanguageKey[]).map(l => <link rel="alternate" hreflang={languageTags[l]} href={new URL(here(l), Astro.site)} />)}<link rel="alternate" hreflang="x-default" href={new URL(here(defaultLang), Astro.site)} />
     {/* what a chat shows when somebody pastes a link */}
     <meta property="og:type" content="website" /><meta property="og:site_name" content="Spinning ASCII" /><meta property="og:title" content={full} /><meta property="og:description" content={description} />
     <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} /><meta property="og:image" content={new URL(url('/card.png'), Astro.site)} /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="A cat drawn in coloured characters on blue, above a line to type on" /><meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image:alt" content={t('card.alt')} /><meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href={url('/icon.svg')} />
     <link rel="preload" href={vt323} as="font" type="font/woff2" crossorigin />
+    {/* Chinese in dots, like the rest. It is a big file, so only a page in Chinese knows of it. */}
+    {lang === 'zh-tw' && <><link rel="preload" href={han} as="font" type="font/woff2" crossorigin /><style is:inline set:html={`@font-face { font-family: Han; src: url(${han}) format('woff2'); size-adjust: 81.8%; font-display: swap }`} /></>}
     <style is:inline set:html={themes} />
-    <script is:inline define:vars={{ page: name }}>{
+    <script is:inline define:vars={{ page: name, words }}>{
+      window.words = words
       // before the first paint: the theme, and whether the settings are open. The studio wears the colours of its figure, and keeps its own word on the settings
       const r = document.documentElement, studio = page === 'studio', key = `spinning-ascii-tuning${studio ? '-studio' : ''}`; let open
       try {
@@ -50,31 +62,35 @@ const themes = `${wear('paper')} @media (prefers-color-scheme: dark) { ${wear('s
     }</script>
   </head>
   <body class={name}>
-    <a class="skip" href="#main">Skip to the content</a>
+    <a class="skip" href="#main">{t('nav.skip')}</a>
     <header>
       <Link class="name" href="/">SPINNING-ASCII <span>v{library.version}</span></Link>
-      <nav aria-label="Pages">
-        {Object.entries(pages).map(([path, page]) => <Link href={path} aria-current={page === title ? 'page' : undefined}>{page}</Link>)}
+      <nav aria-label={t('nav.label')}>
+        {(Object.keys(PAGES) as (keyof typeof PAGES)[]).map(page => <Link href={PAGES[page]} aria-current={page === name ? 'page' : undefined}>{t(`nav.${page}`)}</Link>)}
         <a href={REPO}>GitHub</a>
-        <button type="button" class="js-only" id="look-open" aria-controls="look" aria-expanded="false">Settings</button>
+        {others.map(l => <a class="language" href={here(l)} lang={languageTags[l]} hreflang={languageTags[l]} title={languages[l]}>{languageShortNames[l]}</a>)}
+        <button type="button" class="js-only" id="look-open" aria-controls="look" aria-expanded="false">{t('look.title')}</button>
       </nav>
     </header>
     {name !== 'studio' && <Look />}
     <main id="main" tabindex="-1">
       {written
-        ? <><Head banner={title} title={written.frontmatter.heading} figure={written.frontmatter.figure}>{written.frontmatter.lead}</Head><div class="beside"><Contents headings={written.headings} groups={written.frontmatter.groups} /><div class="manual"><slot /></div></div></>
+        ? <><Head banner={name} title={written.frontmatter.heading} figure={written.frontmatter.figure} label={labelIn(lang, written.frontmatter.figure)}>{written.frontmatter.lead}</Head><div class="beside"><Contents headings={written.headings} groups={written.frontmatter.groups} /><div class="manual"><slot /></div></div></>
         : <slot />}
     </main>
-    {name !== 'studio' && <footer><span>MIT licence</span><a href={REPO}>Source on GitHub</a></footer>}
+    {name !== 'studio' && <footer><span>{t('footer.licence')}</span><a href={REPO}>{t('footer.source')}</a></footer>}
     <output id="said" class="sr"></output>
     <script>
       import type { Figure } from 'spinning-ascii'
       import { add } from 'spinning-ascii/tag'
+      import { $$ } from '../scripts/dom'
       import { wear } from '../scripts/look'
 
       const made = import.meta.glob<Figure>('../examples/*.json', { eager: true, import: 'default' })
       for (const [file, figure] of Object.entries(made)) add(file.split('/').pop()!.replace('.json', '').replaceAll('-', ' '), figure) // the names data.ts gives them
       wear()
+      // the same place in the other language, and in the studio the same figure
+      for (const a of $$<HTMLAnchorElement>('.language')) a.onclick = () => { a.hash = location.hash }
     </script>
   </body>
 </html>
