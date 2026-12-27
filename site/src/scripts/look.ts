@@ -8,7 +8,7 @@ import { showTag } from './tag'
 export interface Look { theme?: string; color?: string; chars?: string; cell?: number; speed?: number; bounce?: boolean }
 type Said = Omit<Look, 'theme' | 'bounce'> & { bounce?: boolean | number; ground?: string }
 const KEY = 'spinning-ascii-look', COLOR = '--ascii-color', GROUND = '--ascii-ground', REST = ['chars', 'cell', 'speed', 'bounce'] as const, ALL = ['theme', 'color', ...REST] as const
-const own = new Map<HTMLElement, Said>(), tiles = new Map<HTMLElement, string>()
+const own = new Map<HTMLElement, Said>()
 const pick = (from: Look) => Object.fromEntries(ALL.map(k => [k, from[k]])) as Look
 
 export const look: Look = {}
@@ -35,11 +35,6 @@ export function wear() {
     const ground = theme ? undefined : mine.ground, all = { ...mine, ...chosen, ground }, code = $('.code code', figure.closest('.tile') ?? document.createElement('i'))
     paint(figure, COLOR, all.color); paint(figure, GROUND, ground)
     if (code) code.innerHTML = showTag(toTag(figure.getAttribute('figure')!, all))
-  }
-  // a tile with a background of its own
-  for (const tile of $$('.wall > div')) {
-    if (!tiles.has(tile)) tiles.set(tile, tile.style.cssText)
-    tile.style.cssText = theme ? '' : tiles.get(tile)!
   }
   root.classList.toggle('looked', !!theme || Object.keys(chosen).length > 0)
   root.dispatchEvent(new Event('worn'))

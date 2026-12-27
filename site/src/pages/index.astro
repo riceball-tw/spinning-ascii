@@ -3,7 +3,7 @@ import Banner from '../components/Banner.astro'
 import Frame from '../components/Frame.astro'
 import Link from '../components/Link.astro'
 import Snippet from '../components/Snippet.astro'
-import { best, cap, CDN, engine, groundOf, held, inWords, loop, names, size, slug, spin } from '../data'
+import { best, cap, CDN, engine, held, inWords, loop, names, size, slug, spin } from '../data'
 import Page from '../layouts/Page.astro'
 import { toTag } from '../../../src/engine.ts'
 import { showTag } from '../scripts/tag'
@@ -31,9 +31,9 @@ import { showTag } from '../scripts/tag'
 
   <section class="manual" aria-labelledby="built-in">
     <h2 id="built-in">Figures</h2>
-    <p>{cap(inWords(names.length))} are built in{best.length < names.length && `, and here are ${inWords(best.length)} of them`}. Each has a background of its own, or sits straight on your page. <Link href="/figures/">See them all, with the tag to copy.</Link></p>
+    <p>{cap(inWords(names.length))} are built in{best.length < names.length && `, and here are ${inWords(best.length)} of them`}. They sit straight on your page, light or dark. <Link href="/figures/">See them all, with the tag to copy.</Link></p>
     <div class="wall" data-follow>
-      {best.map(n => { const g = groundOf(n); return <div style={`--ascii-ground:${g.ground};background:${g.ground};color:${g.ink}`}><Fragment set:html={spin(n)} /><Link href={`/figures/#${slug(n)}`}>{n}</Link></div> })}
+      {best.map(n => <div><Fragment set:html={spin(n)} /><Link href={`/figures/#${slug(n)}`}>{n}</Link></div>)}
     </div>
   </section>
 

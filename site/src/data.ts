@@ -1,7 +1,7 @@
 // What the pages say about the library, read from the library: names, grounds, letters and shapes from its code, sizes measured.
 import { gzipSync } from 'node:zlib'
 import { names } from 'spinning-ascii'
-import { add, build, check, parse, toEmbed, toTag, Stage, CHARSETS, FIGURES, GROUNDS, PARTS, type Recipe, type Settings } from '../../src/engine.ts'
+import { add, build, check, parse, toEmbed, toTag, Stage, CHARSETS, GROUNDS, PARTS, type Recipe, type Settings } from '../../src/engine.ts'
 import written from '../../src/figures.ts'
 import type { Figure } from '../../src/types.ts'
 import embed from '../../skills/spin-create/embed.js?raw'
@@ -67,7 +67,6 @@ export const best = 'television, cat, telephone, rocket, tree, camera, ghost, co
 export const loop = 'ufo, tree, rocket, cat, planet, television, ghost'.split(', ').filter(n => names.includes(n))
 
 const known = (name: string) => parse(name) as Recipe
-export const groundOf = (name: string) => { const r = known(name); return GROUNDS[(r.k === 'figure' ? FIGURES[r.name]() : r as Figure).ground ?? 'coal'] }
 /** A tag, holding one frame as text for a browser without JavaScript. */
 export function spin(name: string, look: Settings = {}, more = '') {
   const frame = new Stage(72, 29).render(build(known(name)), { ...GROUNDS.coal, yaw: .5, t: .4 }).text().replace(/&/g, '&amp;').replace(/</g, '&lt;')
