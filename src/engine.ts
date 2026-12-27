@@ -718,7 +718,7 @@ function write(x: CanvasRenderingContext2D, { cols, rows, code, rgb }: Stage, w:
 }
 
 let dab: CanvasRenderingContext2D | null = null
-const rgba = (c: string): ArrayLike<number> => { dab ||= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!; dab.clearRect(0, 0, 1, 1); dab.fillStyle = c; dab.fillRect(0, 0, 1, 1); return dab.getImageData(0, 0, 1, 1).data }
+const rgba = (c: string): ArrayLike<number> => { dab ||= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }); if (!dab) return [0, 0, 0, 0]; dab.clearRect(0, 0, 1, 1); dab.fillStyle = c; dab.fillRect(0, 0, 1, 1); return dab.getImageData(0, 0, 1, 1).data }
 const toHex = (c: ArrayLike<number>) => '#' + [0, 1, 2].map(i => c[i].toString(16).padStart(2, '0')).join('')
 
 // The colours a figure sits among: the first solid background from the figure up, and the text
@@ -750,10 +750,12 @@ const USUAL: Required<Omit<Settings, 'inset'>> = { ground: 'page', color: '', mo
 function mount(el: HTMLElement, input: Input | Recipe, options: Settings = {}): Running {
   const defaults: Required<Settings> = { ...USUAL, inset: {} }, o = { ...defaults }
   const take = (p: Settings) => { for (const k of Object.keys(p) as (keyof Settings)[]) if (k in defaults) Object.assign(o, { [k]: k === 'bounce' ? +(p[k] ?? 0) : p[k] ?? defaults[k] }) }; take(options)
-  const canvas = document.createElement('canvas'), x = canvas.getContext('2d')!, stage = new Stage(1, 1), move = new Motion()
-  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  // Where nothing can be drawn, as in the unit tests of somebody's page, everything answers and nothing is shown.
+  const seen = typeof IntersectionObserver === 'function' && typeof ResizeObserver === 'function', media = (q: string): Pick<MediaQueryList, 'matches' | 'addEventListener' | 'removeEventListener'> => globalThis.matchMedia?.(q) ?? { matches: false, addEventListener() {}, removeEventListener() {} }
+  const canvas = document.createElement('canvas'), x = (seen ? canvas.getContext('2d') : null)!, stage = new Stage(1, 1), move = new Motion()
+  const still = media('(prefers-reduced-motion: reduce)')
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;background:var(--ascii-ground);transition:color 1ms step-start,background-color 1ms step-start'; canvas.tabIndex = 0; el.append(canvas)
-  let cloud!: Cloud, waiting: Recipe | { k: 'text'; text: string } | null = null, from: Cloud | null = null, grow = 1, w = 0, h = 0, dpr = 1, raf = 0, last = 0, on = false, dirty = true, gone = false, drag: { x: number; y: number; at: number } | null = null, pull = 0, want = 0, px = 0, py = 0
+  let cloud!: Cloud, waiting: Recipe | { k: 'text'; text: string } | null = null, from: Cloud | null = null, grow = 1, w = 0, h = 0, dpr = 1, raf = 0, last = 0, on = false, dirty = true, gone = !x, drag: { x: number; y: number; at: number } | null = null, pull = 0, want = 0, px = 0, py = 0
 
   const toCloud = (p: Recipe | { k: 'text'; text: string }): Cloud | null => { const r = p.k === 'text' ? rasterText(p.text) : p, g = spacing(); return r && Object.assign(build(r, g), { from: r, grain: g }) }
   // Building takes a few milliseconds, so a figure waits until it comes near the screen, and only one is built in each frame.
@@ -761,13 +763,13 @@ function mount(el: HTMLElement, input: Input | Recipe, options: Settings = {}): 
     from = cloud && !still.matches ? cloud : null; grow = from ? 0 : 1; if (next.face) move.yaw = from ? -.9 : -.5; return cloud = next }
   // Points about two dots apart are enough, so a small figure needs fewer.
   const spacing = () => { const dots = 4 * Math.min(el.clientWidth, el.clientHeight) / cell(); return dots ? clamp(2.1 / (.43 * dots), FINE, .024) : FINE }
-  let seen: Look | null = null, readAt = 0
+  let page: Look | null = null, readAt = 0
   const base = (): Look => { const g = o.ground === 'own' ? solid().ground || '' : o.ground
     if (Object.hasOwn(GROUNDS, g)) return GROUNDS[g]
     if (isColor(g)) return { ground: toHex(hex(g)), ink: lightOf(hex(g)) > .55 ? '#16161a' : '#f4f4f0' }
     if (g !== 'page') return GROUNDS.coal
-    const now = performance.now(); if (!seen || now - readAt > 400) { readAt = now; seen = pageLook(canvas) }
-    return seen }
+    const now = performance.now(); if (!page || now - readAt > 400) { readAt = now; page = pageLook(canvas) }
+    return page }
   // The canvas wears both colours, so the browser works out var(), currentColor and the rest.
   let worn: string | null = null, toneOf = '', tone = ''
   const look = (): Look => { const l = base(); if (worn !== o.color) { canvas.style.color = 'var(--ascii-color)'; if (o.color) canvas.style.color = o.color; worn = o.color }
@@ -808,12 +810,12 @@ function mount(el: HTMLElement, input: Input | Recipe, options: Settings = {}): 
   canvas.onpointerup = canvas.onpointercancel = () => { drag = null; canvas.style.cursor = 'grab'; wake() }
   canvas.onpointerleave = () => { want = 0; wake() }
   canvas.onkeydown = e => { const k = { ArrowLeft: -3, ArrowRight: 3 }[e.key as 'ArrowLeft']; if (k) { move.kick = clamp(move.kick + k, -9, 9); e.preventDefault(); wake() } }
-  const ro = new ResizeObserver(size), io = new IntersectionObserver(e => { on = e[e.length - 1].isIntersecting; if (on) wake() }, { rootMargin: '120px' })
+  const ro = x ? new ResizeObserver(size) : null, io = x ? new IntersectionObserver(e => { on = e[e.length - 1].isIntersecting; if (on) wake() }, { rootMargin: '120px' }) : null
   const back = () => { last = performance.now(); wake() }
   document.addEventListener('visibilitychange', back)
   // A figure that is holding still must still follow the page into the dark.
   // The canvas's own 1 ms transition tells when one of its colours changes, on hover for example.
-  const themed = () => { readAt = 0; wake(); setTimeout(() => { readAt = 0; wake() }, 450) }, dark = matchMedia('(prefers-color-scheme: dark)'), mo = new MutationObserver(themed)
+  const themed = () => { readAt = 0; wake(); setTimeout(() => { readAt = 0; wake() }, 450) }, dark = media('(prefers-color-scheme: dark)'), mo = new MutationObserver(themed)
   canvas.addEventListener('transitionrun', themed); dark.addEventListener('change', themed); for (const n of [document.documentElement, document.body]) if (n) mo.observe(n, { attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-mode'] })
 
   const api: Running = {
@@ -821,9 +823,9 @@ function mount(el: HTMLElement, input: Input | Recipe, options: Settings = {}): 
     update(p) { const was = o.cell; readAt = 0; take(p); if (o.cell !== was) size(); wake(); return api },
     element: el, get options() { const { inset, ...rest } = o; return rest },
     text: () => stage.text(), look, get cloud() { return solid() }, get yaw() { return move.yaw }, set yaw(v) { move.yaw = v; wake() },
-    destroy() { cancelAnimationFrame(raf); live.delete(api); ro.disconnect(); io.disconnect(); mo.disconnect(); dark.removeEventListener('change', themed); document.removeEventListener('visibilitychange', back); canvas.remove(); gone = true },
+    destroy() { cancelAnimationFrame(raf); live.delete(api); ro?.disconnect(); io?.disconnect(); mo.disconnect(); dark.removeEventListener('change', themed); document.removeEventListener('visibilitychange', back); canvas.remove(); gone = true },
   }
-  api.set(input); ro.observe(el); io.observe(el); return api
+  api.set(input); ro?.observe(el); io?.observe(el); return api
 }
 
 // ───────────────────────────────────────────────────────────── in a terminal

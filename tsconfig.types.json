@@ -11,6 +11,10 @@
   "files": [
     "src/index.ts",
     "src/react.ts",
-    "src/tag.ts"
+    "src/tag.ts",
+    "src/vue.ts",
+    "src/svelte.ts",
+    "src/solid.ts",
+    "src/preact.ts"
   ]
 }

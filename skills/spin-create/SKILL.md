@@ -61,7 +61,21 @@ If they said where, do it. If there is a site but they did not say, propose one 
 <spinning-ascii figure="rocket"></spinning-ascii>
 ```
 
-**React, Next, Vue and other bundled apps** can load it the same way from the public folder. In React with TypeScript, one small wrapper keeps the types happy:
+**React, Vue, Svelte, Angular and every other framework** can load it the same way from the public folder: the tag is a web component, so write it in any template and use the figure's name. Some want one thing more:
+
+| the project uses | add |
+| --- | --- |
+| Vue, Nuxt | `isCustomElement: tag => tag === 'spinning-ascii'` in the template's `compilerOptions`: in the Vue plugin's `template`, or under `vue` in `nuxt.config` |
+| Angular | `schemas: [CUSTOM_ELEMENTS_SCHEMA]` on the component |
+| Solid or Preact with TypeScript | the types below, in a `.d.ts` file |
+| Svelte, Astro, Lit, htmx, Alpine, Rails, Laravel, WordPress and the like | nothing |
+
+```ts
+import 'solid-js'   // for Solid 2 '@solidjs/web', for Preact 'preact', here and in the next line
+declare module 'solid-js' { namespace JSX { interface IntrinsicElements { 'spinning-ascii': any } } }
+```
+
+In React with TypeScript, one small wrapper keeps the types happy:
 
 ```tsx
 import { createElement, type CSSProperties, type HTMLAttributes } from 'react'
@@ -69,7 +83,7 @@ type Props = Omit<HTMLAttributes<HTMLElement>, 'style'> & { figure: string; styl
 export const SpinningAscii = (props: Props) => createElement('spinning-ascii', props)
 ```
 
-**With the npm package**, no script is needed. In React: `import { SpinningAscii } from 'spinning-ascii/react'` and `<SpinningAscii figure={rocket} />`, where `rocket` is the imported JSON (`import rocket from './rocket.json'`; TypeScript accepts it as it is, with `resolveJsonModule` on). Elsewhere: `import { add } from 'spinning-ascii/tag'`, then `add('rocket', rocket)` and the tag.
+**With the npm package**, no script is needed. In React: `import { SpinningAscii } from 'spinning-ascii/react'` and `<SpinningAscii figure={rocket} />`, where `rocket` is the imported JSON (`import rocket from './rocket.json'`; TypeScript accepts it as it is, with `resolveJsonModule` on). In Vue the same from `spinning-ascii/vue`. For Svelte, Solid and Preact import `spinning-ascii/svelte`, `/solid` or `/preact`, which bring the tag and its types; everywhere else `spinning-ascii/tag`. Then `add('rocket', rocket)`, exported by all of them but React's, makes the name known to the tag.
 
 Use the path the site's other files use: `/spinning-ascii/…` from a public folder, a relative one for pages opened from disk.
 

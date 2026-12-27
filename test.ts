@@ -131,14 +131,29 @@ test('the skill runs in a project of the older module kind, which npm init makes
 })
 
 test('a figure set before the tag is defined is taken over by the tag, so it can still be changed', async () => {
-  const early = { figure: { name: 'mug', parts: [] } }, Page = class { constructor() { return Object.setPrototypeOf(early, new.target.prototype) } attachShadow() { return { appendChild: (e: unknown) => e } } } // a browser upgrades an element this way
-  let Tag!: new () => { connectedCallback(): void; figure: unknown }; const fake: Record<string, unknown> = { HTMLElement: Page, CSSStyleSheet: class { replaceSync() {} }, document: { readyState: 'loading', addEventListener() {}, createElement: () => ({ setAttribute() {} }) }, customElements: { get() {}, define(_: string, t: typeof Tag) { Tag = t } } }
+  const early = { figure: { name: 'mug', parts: [] }, speed: 2 }, said = new Map<string, string>() // a browser upgrades an element this way
+  const Page = class { constructor() { return Object.setPrototypeOf(early, new.target.prototype) } attachShadow() { return { appendChild: (e: unknown) => e, prepend() {} } }
+    getAttribute(n: string) { return said.get(n) ?? null } hasAttribute(n: string) { return said.has(n) } setAttribute(n: string, v: string) { said.set(n, v) } removeAttribute(n: string) { said.delete(n) } }
+  let Tag!: new () => { connectedCallback(): void } & Record<string, unknown>; const fake: Record<string, unknown> = { HTMLElement: Page, CSSStyleSheet: class { replaceSync() {} }, document: { readyState: 'loading', addEventListener() {}, createElement: () => ({ setAttribute() {} }) }, customElements: { get() {}, define(_: string, t: typeof Tag) { Tag = t } } }
   Object.assign(globalThis, fake); try { (await import('./src/element.ts')).define(); const e = new Tag(); e.connectedCallback()
-    assert.equal(e, early); assert.ok(!Object.hasOwn(e, 'figure'), 'it hides the setter'); assert.deepEqual(e.figure, { name: 'mug', parts: [] }) } finally { for (const k in fake) delete (globalThis as Record<string, unknown>)[k] }
+    assert.ok((e as unknown) === early); assert.ok(!Object.hasOwn(e, 'figure'), 'it hides the setter'); assert.deepEqual(e.figure, { name: 'mug', parts: [] })
+    // some frameworks set properties and others write attributes: each setting is both
+    assert.ok(e.speed === 2 && said.get('speed') === '2'); e.speed = -.5; assert.equal(said.get('speed'), '-0.5'); e.speed = undefined; assert.ok(!said.has('speed') && e.speed === undefined)
+    e.bounce = true; assert.ok(e.bounce === true && said.get('bounce') === ''); e.bounce = .5; assert.equal(e.bounce, .5); e.bounce = false; assert.ok(!e.bounce && !said.has('bounce'))
+    said.set('bounce', 'false'); said.set('controls', 'true'); said.set('cell', ''); assert.ok(e.bounce === false && e.controls === true && e.cell === undefined)
+    e.figure = 'cat'; assert.ok(e.figure === 'cat' && said.get('figure') === 'cat'); e.figure = null; assert.ok(e.figure === 'tree' && !said.has('figure')) } finally { for (const k in fake) delete (globalThis as Record<string, unknown>)[k] }
+})
+
+test('every way into the package leads somewhere, also for older TypeScript', () => {
+  const { exports, typesVersions } = JSON.parse(read('package.json')) as { exports: Record<string, string | { types: string; default: string }>; typesVersions: { '*': Record<string, string[]> } }
+  for (const [way, to] of Object.entries(exports)) { if (typeof to === 'string') continue
+    for (const f of [to.types, to.default]) assert.ok(existsSync(at(f)), `${way}: ${f}`)
+    if (way !== '.') assert.deepEqual(typesVersions['*'][way.slice(2)], [to.types]) }
 })
 
 test('the package can be imported where there is no page', async () => {
   const { names, mount } = await import('./dist/index.js'); await import('./dist/tag.js')
+  const { SpinningAscii } = await import('./dist/vue.js'); assert.equal(typeof SpinningAscii, 'function')
   assert.ok(names.includes('cat') && names.includes('tree') && typeof mount === 'function')
 })
 

@@ -1101,6 +1101,7 @@ function write(x, { cols, rows, code, rgb }, w, h) {
 var dab = null;
 var rgba = (c) => {
   dab ||= Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  if (!dab) return [0, 0, 0, 0];
   dab.clearRect(0, 0, 1, 1);
   dab.fillStyle = c;
   dab.fillRect(0, 0, 1, 1);
@@ -1132,12 +1133,15 @@ function mount(el, input, options = {}) {
     for (const k of Object.keys(p)) if (k in defaults) Object.assign(o, { [k]: k === "bounce" ? +(p[k] ?? 0) : p[k] ?? defaults[k] });
   };
   take(options);
-  const canvas = document.createElement("canvas"), x = canvas.getContext("2d"), stage = new Stage(1, 1), move = new Motion();
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const seen = typeof IntersectionObserver === "function" && typeof ResizeObserver === "function", media = (q) => globalThis.matchMedia?.(q) ?? { matches: false, addEventListener() {
+  }, removeEventListener() {
+  } };
+  const canvas = document.createElement("canvas"), x = seen ? canvas.getContext("2d") : null, stage = new Stage(1, 1), move = new Motion();
+  const still = media("(prefers-reduced-motion: reduce)");
   canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;background:var(--ascii-ground);transition:color 1ms step-start,background-color 1ms step-start";
   canvas.tabIndex = 0;
   el.append(canvas);
-  let cloud, waiting = null, from = null, grow = 1, w = 0, h = 0, dpr = 1, raf = 0, last = 0, on = false, dirty = true, gone = false, drag = null, pull = 0, want = 0, px = 0, py = 0;
+  let cloud, waiting = null, from = null, grow = 1, w = 0, h = 0, dpr = 1, raf = 0, last = 0, on = false, dirty = true, gone = !x, drag = null, pull = 0, want = 0, px = 0, py = 0;
   const toCloud = (p) => {
     const r = p.k === "text" ? rasterText(p.text) : p, g = spacing();
     return r && Object.assign(build(r, g), { from: r, grain: g });
@@ -1156,18 +1160,18 @@ function mount(el, input, options = {}) {
     const dots = 4 * Math.min(el.clientWidth, el.clientHeight) / cell();
     return dots ? clamp(2.1 / (0.43 * dots), FINE, 0.024) : FINE;
   };
-  let seen = null, readAt = 0;
+  let page = null, readAt = 0;
   const base = () => {
     const g = o.ground === "own" ? solid().ground || "" : o.ground;
     if (Object.hasOwn(GROUNDS, g)) return GROUNDS[g];
     if (isColor(g)) return { ground: toHex(hex(g)), ink: lightOf(hex(g)) > 0.55 ? "#16161a" : "#f4f4f0" };
     if (g !== "page") return GROUNDS.coal;
     const now = performance.now();
-    if (!seen || now - readAt > 400) {
+    if (!page || now - readAt > 400) {
       readAt = now;
-      seen = pageLook(canvas);
+      page = pageLook(canvas);
     }
-    return seen;
+    return page;
   };
   let worn = null, toneOf = "", tone = "";
   const look = () => {
@@ -1303,10 +1307,10 @@ function mount(el, input, options = {}) {
       wake();
     }
   };
-  const ro = new ResizeObserver(size), io = new IntersectionObserver((e) => {
+  const ro = x ? new ResizeObserver(size) : null, io = x ? new IntersectionObserver((e) => {
     on = e[e.length - 1].isIntersecting;
     if (on) wake();
-  }, { rootMargin: "120px" });
+  }, { rootMargin: "120px" }) : null;
   const back = () => {
     last = performance.now();
     wake();
@@ -1319,7 +1323,7 @@ function mount(el, input, options = {}) {
       readAt = 0;
       wake();
     }, 450);
-  }, dark = matchMedia("(prefers-color-scheme: dark)"), mo = new MutationObserver(themed);
+  }, dark = media("(prefers-color-scheme: dark)"), mo = new MutationObserver(themed);
   canvas.addEventListener("transitionrun", themed);
   dark.addEventListener("change", themed);
   for (const n of [document.documentElement, document.body]) if (n) mo.observe(n, { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-mode"] });
@@ -1361,8 +1365,8 @@ function mount(el, input, options = {}) {
     destroy() {
       cancelAnimationFrame(raf);
       live.delete(api);
-      ro.disconnect();
-      io.disconnect();
+      ro?.disconnect();
+      io?.disconnect();
       mo.disconnect();
       dark.removeEventListener("change", themed);
       document.removeEventListener("visibilitychange", back);
@@ -1371,8 +1375,8 @@ function mount(el, input, options = {}) {
     }
   };
   api.set(input);
-  ro.observe(el);
-  io.observe(el);
+  ro?.observe(el);
+  io?.observe(el);
   return api;
 }
 function ansi(stage, ground) {

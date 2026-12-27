@@ -19,7 +19,7 @@ writeFileSync(at('src/figures.ts'), `// Written by build.ts from figures/*.json.
 rmSync(at('dist'), { recursive: true, force: true })
 const all: BuildOptions = { absWorkingDir: dir, bundle: true, target: 'es2022', logLevel: 'warning' }
 await Promise.all([
-  build({ ...all, entryPoints: ['src/index.ts', 'src/react.ts', 'src/tag.ts', 'src/cli.ts'], outdir: 'dist', format: 'esm', splitting: true, external: ['react', 'node:fs'], chunkNames: 'engine-[hash]' }),
+  build({ ...all, entryPoints: ['src/index.ts', 'src/react.ts', 'src/vue.ts', 'src/tag.ts', 'src/cli.ts'], outdir: 'dist', format: 'esm', splitting: true, external: ['react', 'vue', 'node:fs'], chunkNames: 'engine-[hash]' }),
   build({ ...all, entryPoints: ['src/tag.ts'], outfile: 'dist/spinning-ascii.min.js', format: 'iife', minify: true }),
   build({ ...all, entryPoints: ['src/embed.ts'], outfile: 'skills/spin-create/embed.js', format: 'iife', minify: true }),
   build({ ...all, entryPoints: ['src/engine.ts'], outfile: 'skills/spin-create/engine.mjs', format: 'esm', charset: 'utf8' }),
@@ -27,7 +27,7 @@ await Promise.all([
 ])
 
 // Types: only the public ones, pointing at each other as .js, which every version of TypeScript understands.
-for (const f of ['controls', 'engine', 'figures']) rmSync(at(`dist/${f}.d.ts`))
+for (const f of ['controls', 'dress', 'engine', 'figures']) rmSync(at(`dist/${f}.d.ts`))
 for (const f of readdirSync(at('dist')).filter(f => f.endsWith('.d.ts'))) writeFileSync(at(`dist/${f}`), read(`dist/${f}`).replace(/(['"]\.\/[\w-]+)\.ts(['"])/g, '$1.js$2'))
 
 if (/<\/script/i.test(read('skills/spin-create/embed.js'))) throw new Error('a closing script tag would cut a page short')

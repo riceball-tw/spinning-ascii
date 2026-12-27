@@ -46,10 +46,23 @@ import { SpinningAscii } from 'spinning-ascii/react'   // React 18 or later; saf
 <SpinningAscii figure={myFigureJson} speed={0.5} style={{ '--ascii-color': 'var(--accent)' }} />
 ```
 
-```js
-import 'spinning-ascii/tag'                            // <spinning-ascii figure="cat"> in any framework
+`<spinning-ascii>` is a web component, so it needs no framework and works in all of them. There is one import for each, which loads the tag and brings its types:
 
-import { mount } from 'spinning-ascii'                 // or by hand
+| You use | Import | A figure of your own |
+| --- | --- | --- |
+| React, Next | `import { SpinningAscii } from 'spinning-ascii/react'` | `<SpinningAscii figure={mug} />` |
+| Vue, Nuxt | `import { SpinningAscii } from 'spinning-ascii/vue'` | `<SpinningAscii :figure="mug" />` |
+| Svelte, SvelteKit | `import 'spinning-ascii/svelte'` | `<spinning-ascii figure={mug}></spinning-ascii>` |
+| Solid | `import 'spinning-ascii/solid'` | `<spinning-ascii prop:figure={mug} />` |
+| Preact | `import 'spinning-ascii/preact'` | `<spinning-ascii figure={mug} />` |
+| Angular, with `CUSTOM_ELEMENTS_SCHEMA` | `import 'spinning-ascii/tag'` | `<spinning-ascii [figure]="mug"></spinning-ascii>` |
+| Lit | `import 'spinning-ascii/tag'` | `<spinning-ascii .figure=${mug}></spinning-ascii>` |
+| Anything else | `import 'spinning-ascii/tag'` | `add('mug', mug)`, then `<spinning-ascii figure="mug">` |
+
+Or by hand:
+
+```js
+import { mount } from 'spinning-ascii'
 const fig = mount(document.getElementById('box'), 'cat')
 fig.set('donut'); fig.update({ speed: 2 }); fig.destroy()
 ```
@@ -124,7 +137,7 @@ It fills its parent's width at 5:4; size it with CSS. A figure is built when it 
 
 ## Working on it
 
-Written in TypeScript; needs Node 22.18 or later to work on, 18 or later to use. `npm install`, then `npm run build` and `npm test`, which checks the types too. The build writes `dist/` (the package and its types) and the skill's copies of the engine. To add a built-in figure, save its JSON in `figures/` and build.
+Written in TypeScript; needs Node 22.18 or later to work on, 18 or later to use. `npm install`, then `npm run build` and `npm test`, which checks the types too. Vue, Svelte, Solid and Preact are installed only for that, and none of them ends up in the package. The build writes `dist/` (the package and its types) and the skill's copies of the engine. To add a built-in figure, save its JSON in `figures/` and build.
 
 The website is in `site/`, made with Astro: `pnpm install` and `pnpm dev` there. Its studio is also written to `index.html` as one file that opens from disk: `npm run site`.
 
