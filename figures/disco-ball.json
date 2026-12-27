@@ -1,0 +1,18 @@
+{ "name": "disco ball", "ground": "coal", "tilt": 8, "parts": [
+  { "shape": "ball", "size": 0.97, "color": "#4a4f78" },
+  { "shape": "box", "at": [1, 0, 0], "size": [0.05, 0.22, 0.25], "color": ["#f4f7ff", "#a9b8ff", "#ffb3ec", "#d8e2ff", "#8ff0ff", "#c9a8ff", "#ffffff", "#93a2e8"], "repeat": { "around": 22 } },
+  { "repeat": { "mirror": "y" }, "parts": [
+    { "shape": "box", "at": [0.966, 0.259, 0], "turn": [0, 0, 15], "size": [0.05, 0.22, 0.25], "color": ["#a9b8ff", "#ffffff", "#93a2e8", "#8ff0ff", "#f4f7ff", "#ffb3ec", "#d8e2ff"], "repeat": { "around": 21 } },
+    { "shape": "box", "at": [0.866, 0.5, 0], "turn": [0, 0, 30], "size": [0.05, 0.22, 0.24], "color": ["#ffffff", "#c9a8ff", "#d8e2ff", "#93a2e8", "#ffe9a8"], "repeat": { "around": 19 } },
+    { "shape": "box", "at": [0.707, 0.707, 0], "turn": [0, 0, 45], "size": [0.05, 0.22, 0.24], "color": ["#8ff0ff", "#f4f7ff", "#a9b8ff", "#ffb3ec"], "repeat": { "around": 15 } },
+    { "shape": "box", "at": [0.5, 0.866, 0], "turn": [0, 0, 60], "size": [0.05, 0.22, 0.23], "color": ["#ffffff", "#93a2e8", "#d8e2ff"], "repeat": { "around": 11 } },
+    { "shape": "box", "at": [0.259, 0.966, 0], "turn": [0, 0, 75], "size": [0.05, 0.2, 0.2], "color": ["#a9b8ff", "#ffffff"], "repeat": { "around": 6 } }
+  ] },
+  { "shape": "cylinder", "at": [0, 1.06, 0], "size": [0.2, 0.16], "color": "#ffc83d" },
+  { "shape": "ring", "at": [0, 1.24, 0], "turn": [90, 0, 0], "size": [0.1, 0.035], "color": "#ffe9a8" },
+  { "shape": "cylinder", "at": [0, 1.5, 0], "size": [0.03, 0.4], "color": "#ffe9a8" },
+  { "at": [0, 0.05, 0], "repeat": { "around": 3 }, "parts": [
+    { "shape": "sparks", "at": [1.42, 0.34, 0], "turn": [0, 0, -76], "size": [0.05, 0.28, 0.82], "color": "#ff6ad5", "count": 90, "speed": 1.6, "chars": "*+=-:" },
+    { "shape": "sparks", "at": [-1.42, -0.34, 0], "turn": [0, 0, 104], "size": [0.05, 0.28, 0.82], "color": "#6ae8ff", "count": 90, "speed": 1.6, "chars": "*+=-:" }
+  ] }
+] }

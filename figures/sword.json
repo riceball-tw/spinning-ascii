@@ -1,0 +1,22 @@
+{ "name": "sword", "ground": "coal", "tilt": 12, "front": true, "parts": [
+  { "shape": "box", "at": [0, 0.24, 0], "turn": [0, 20, 0], "size": [1.5, 0.62, 1.2], "round": 0.16, "color": "#8b95a8", "rough": 0.4 },
+  { "shape": "box", "at": [0.02, 0.56, 0], "turn": [4, -14, -6], "size": [1.02, 0.56, 0.86], "round": 0.12, "color": "#b4bdcc", "rough": 0.4 },
+  { "shape": "box", "at": [-0.66, 0.16, 0.42], "turn": [8, 44, 10], "size": [0.72, 0.5, 0.62], "round": 0.1, "color": "#a2acbe", "rough": 0.4 },
+  { "shape": "box", "at": [0.76, 0.14, 0.24], "turn": [-6, 12, -12], "size": [0.62, 0.46, 0.7], "round": 0.1, "color": "#77819a", "rough": 0.4 },
+  { "shape": "box", "at": [0.2, 0.14, -0.6], "turn": [-8, 30, 6], "size": [0.9, 0.44, 0.5], "round": 0.1, "color": "#a2acbe", "rough": 0.4 },
+  { "shape": "ball", "at": [-0.3, 0.82, 0.24], "size": [0.3, 0.1, 0.22], "color": "#86e05a", "rough": 0.6 },
+  { "shape": "ball", "at": [0.82, 0.4, 0.3], "size": [0.28, 0.09, 0.24], "color": "#86e05a", "rough": 0.6 },
+  { "shape": "ball", "at": [-0.74, 0.43, 0.46], "size": [0.28, 0.09, 0.22], "color": "#86e05a", "rough": 0.6 },
+  { "shape": "ball", "at": [0.24, 0.8, -0.3], "size": [0.28, 0.1, 0.2], "color": "#86e05a", "rough": 0.6 },
+  { "at": [0, 0.78, 0], "turn": [0, 0, -7], "parts": [
+    { "shape": "plate", "points": [[-0.19, 0], [0.19, 0], [0.22, 1.16], [-0.22, 1.16]], "size": 0.12, "color": "#f0f7ff", "material": "metal" },
+    { "shape": "box", "at": [0, 0.58, 0], "size": [0.1, 1.16, 0.18], "color": "#7fb2f5" },
+    { "shape": "box", "at": [0, 1.2, 0], "size": [1.12, 0.18, 0.24], "round": 0.06, "color": "#ffc83d", "material": "metal" },
+    { "shape": "ball", "at": [0.58, 1.2, 0], "size": 0.16, "color": "#ffe08a", "repeat": { "mirror": "x" } },
+    { "shape": "ball", "at": [0, 1.2, 0.11], "size": [0.13, 0.13, 0.07], "color": "#ff4a5e", "glow": 1.1, "blink": true, "repeat": { "mirror": "z" } },
+    { "shape": "cylinder", "at": [0, 1.5, 0], "size": [0.11, 0.46], "color": "#e0653f", "stripe": { "color": "#ffe08a", "every": 0.1, "axis": "y" } },
+    { "shape": "ball", "at": [0, 1.82, 0], "size": 0.18, "color": "#ffc83d" },
+    { "shape": "ball", "at": [0, 1.82, 0.13], "size": [0.1, 0.1, 0.08], "color": "#4ae0ff", "glow": 1.1, "blink": true, "repeat": { "mirror": "z" } }
+  ] },
+  { "shape": "sparks", "at": [0, 1.7, 0], "size": [0.85, 0.66, 1.8], "color": ["#fff6c8", "#ffd83d", "#ffffff"], "count": 90, "speed": 0.7, "chars": "+*.'" }
+] }

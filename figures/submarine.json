@@ -1,0 +1,22 @@
+{ "name": "submarine", "ground": "cobalt", "tilt": 14, "front": true, "parts": [
+  { "turn": [0, -30, 0], "parts": [
+    { "shape": "ball", "size": [1.4, 0.62, 0.62], "color": "#ffd21f" },
+    { "shape": "ring", "at": [0, 0, 0], "turn": [0, 0, 90], "size": [0.6, 0.045], "color": "#ff8a1f", "repeat": { "count": 2, "step": [0.94, 0, 0] } },
+    { "shape": "box", "at": [0.06, 0.72, 0], "size": [0.72, 0.5, 0.4], "round": 0.14, "color": "#ffe98a" },
+    { "shape": "box", "at": [0.06, 0.96, 0], "size": [0.84, 0.09, 0.5], "round": 0.04, "color": "#ff8a1f" },
+    { "shape": "tube", "path": [[0.12, 0.9, 0], [0.12, 1.42, 0], [0.4, 1.42, 0]], "smooth": false, "size": 0.065, "color": "#ffffff" },
+    { "shape": "ball", "at": [0.44, 1.42, 0], "size": 0.1, "color": "#8ff0ff", "glow": 1.1, "blink": true },
+    { "at": [0, 0.08, 0.57], "repeat": [{ "mirror": "z" }, { "count": 3, "step": [0.46, 0, 0] }], "parts": [
+      { "shape": "ring", "turn": [90, 0, 0], "size": [0.15, 0.045], "color": "#ffffff" },
+      { "shape": "cylinder", "at": [0, 0, 0.02], "turn": [90, 0, 0], "size": [0.13, 0.05], "color": "#0f2a5c" }
+    ] },
+    { "shape": "ring", "at": [1.2, 0.02, 0], "turn": [0, 0, 90], "size": [0.3, 0.06], "color": "#ffffff" },
+    { "shape": "ball", "at": [1.18, 0.02, 0], "size": [0.26, 0.28, 0.28], "color": "#8ff0ff", "glow": 0.9 },
+    { "shape": "plate", "at": [-1.12, 0, 0], "points": [[0.12, 0.2], [-0.2, 0.62], [-0.42, 0.62], [-0.3, 0], [-0.42, -0.62], [-0.2, -0.62], [0.12, -0.2]], "size": 0.09, "color": "#ff8a1f" },
+    { "shape": "plate", "at": [-1.12, 0, 0], "turn": [90, 0, 0], "points": [[0.12, 0.2], [-0.2, 0.62], [-0.42, 0.62], [-0.3, 0], [-0.42, -0.62], [-0.2, -0.62], [0.12, -0.2]], "size": 0.09, "color": "#ff8a1f" },
+    { "shape": "ball", "at": [-1.52, 0, 0], "size": 0.1, "color": "#ffffff" },
+    { "shape": "box", "at": [-1.54, 0.18, 0], "turn": [0, 30, 0], "size": [0.05, 0.34, 0.16], "color": "#ffffff", "repeat": { "around": 4, "axis": "x" } },
+    { "shape": "sparks", "at": [-1.56, 0.62, 0], "size": [0.12, 0.42, 1.7], "color": ["#ffffff", "#a8ecff"], "count": 46, "speed": 0.9, "chars": "oO0." },
+    { "shape": "sparks", "at": [1.0, 0.9, 0], "size": [0.08, 0.3, 1.1], "color": ["#ffffff", "#a8ecff"], "count": 16, "speed": 0.8, "chars": "oO." }
+  ] }
+] }

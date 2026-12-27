@@ -1,0 +1,14 @@
+{ "name": "black hole", "ground": "coal", "tilt": 16, "front": true, "air": "stars", "parts": [
+  { "shape": "ball", "size": 0.5, "color": "#000000" },
+  { "turn": [0, 0, 12], "parts": [
+    { "shape": "ring", "turn": [90, 0, 0], "size": [0.55, 0.04], "color": "#fff1c2", "glow": 1.1 },
+    { "shape": "ring", "size": [0.62, 0.04], "stretch": [1, 0.5, 1], "color": "#ffffff", "glow": 1.2 },
+    { "shape": "ring", "size": [0.78, 0.1], "stretch": [1, 0.3, 1], "color": "#ffe9a8", "rough": 0.8 },
+    { "shape": "ring", "size": [1.0, 0.125], "stretch": [1, 0.25, 1], "color": "#ffc04a", "rough": 0.8 },
+    { "shape": "ring", "size": [1.24, 0.125], "stretch": [1, 0.2, 1], "color": "#ff8a2e", "rough": 0.8 },
+    { "shape": "ring", "size": [1.47, 0.115], "stretch": [1, 0.2, 1], "color": "#e8502a", "rough": 0.8 },
+    { "shape": "ring", "size": [1.66, 0.085], "stretch": [1, 0.3, 1], "color": "#c04a7a", "rough": 0.8 },
+    { "shape": "sparks", "at": [0, 0.95, 0], "size": [0.04, 0.2, 1.0], "color": ["#8ff0ff", "#ffffff", "#9aa8ff"], "count": 90, "speed": 2.4, "chars": "|:'*." },
+    { "shape": "sparks", "at": [0, -0.95, 0], "size": [0.2, 0.04, 1.0], "color": ["#8ff0ff", "#ffffff", "#9aa8ff"], "count": 90, "speed": -2.4, "chars": "|:'*." }
+  ] }
+] }

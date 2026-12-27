@@ -1,0 +1,18 @@
+{ "name": "campfire", "ground": "spruce", "tilt": 18, "parts": [
+  { "shape": "ball", "at": [0.98, 0.1, 0], "size": [0.21, 0.17, 0.26], "color": ["#c4ccd4", "#949fac", "#aeb8c2"], "rough": 0.4, "repeat": { "around": 12 } },
+  { "shape": "cylinder", "at": [0, 0.04, 0], "size": [0.86, 0.08], "color": "#4a3026" },
+  { "shape": "tube", "path": [[0.8, 0.12, 0], [-0.16, 0.78, 0.06]], "size": 0.13, "color": "#b06a34", "repeat": { "around": 6 } },
+  { "shape": "ball", "at": [0.82, 0.11, 0], "size": [0.06, 0.12, 0.12], "color": "#f3cf96", "repeat": { "around": 6 } },
+  { "shape": "lathe", "profile": [[0, 0.3], [0.4, 0.4], [0.42, 0.8], [0.22, 1.3], [0.06, 1.72], [0, 1.78]], "smooth": true, "color": "#ff6a2a", "glow": 0.95 },
+  { "at": [0.2, 0.45, 0], "turn": [0, 0, -9], "repeat": { "around": 5 }, "parts": [
+    { "shape": "lathe", "profile": [[0, 0], [0.21, 0.12], [0.2, 0.4], [0.07, 0.8], [0, 0.94]], "smooth": true, "color": "#ff9a2e", "glow": 1, "blink": true }
+  ] },
+  { "at": [0.3, 0.3, 0], "turn": [0, 25, -12], "repeat": { "around": 6 }, "parts": [
+    { "shape": "lathe", "profile": [[0, 0], [0.17, 0.12], [0.15, 0.3], [0.05, 0.56], [0, 0.64]], "smooth": true, "color": "#ffe45c", "glow": 1.15, "blink": true }
+  ] },
+  { "shape": "sparks", "at": [0, 1.72, 0], "size": [0.4, 0.62, 1.5], "color": ["#ffe45c", "#ff9a2e", "#ff6a2a"], "count": 90, "speed": 1.7, "chars": "*+.':" },
+  { "shape": "tube", "path": [[1.5, 0.3, 0.72], [0.66, 1.14, 0.3]], "size": 0.04, "color": "#e0b27a" },
+  { "shape": "cylinder", "at": [0.7, 1.1, 0.32], "turn": [0, 0, 45], "size": [0.13, 0.24], "color": "#ffffff" },
+  { "shape": "tube", "path": [[-1.5, 0.3, -0.5], [-0.66, 1.2, -0.22]], "size": 0.04, "color": "#e0b27a" },
+  { "shape": "cylinder", "at": [-0.7, 1.16, -0.23], "turn": [0, 0, -45], "size": [0.13, 0.24], "color": "#ffffff" }
+] }

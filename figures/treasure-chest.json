@@ -1,0 +1,26 @@
+{ "name": "treasure chest", "ground": "coal", "tilt": 20, "front": true, "parts": [
+  { "shape": "box", "at": [0, 0.42, 0], "size": [1.9, 0.84, 1.2], "round": 0.04, "color": "#e08c48", "stripe": { "color": "#b0622a", "every": 0.21, "axis": "y" } },
+  { "shape": "box", "at": [0.66, 0.42, 0], "size": [0.2, 0.9, 1.28], "round": 0.03, "color": "#ffc83d", "repeat": { "mirror": "x" } },
+  { "shape": "box", "at": [0, 0.84, 0.6], "size": [1.96, 0.13, 0.1], "color": "#ffc83d" },
+  { "shape": "box", "at": [0.95, 0.84, 0], "size": [0.1, 0.13, 1.26], "color": "#ffc83d", "repeat": { "mirror": "x" } },
+  { "shape": "box", "at": [0, 0.68, 0.64], "size": [0.36, 0.42, 0.1], "round": 0.04, "color": "#fff1c2" },
+  { "shape": "ball", "at": [0, 0.72, 0.7], "size": [0.07, 0.08, 0.04], "color": "#3a1d0a" },
+  { "shape": "box", "at": [0, 0.62, 0.7], "size": [0.06, 0.16, 0.04], "color": "#3a1d0a" },
+  { "at": [0, 0.86, -0.6], "turn": [-68, 0, 0], "parts": [
+    { "shape": "plate", "at": [0, 0.02, 0.6], "turn": [0, 90, 0], "points": [[-0.6, 0], [0.6, 0], [0.56, 0.22], [0.43, 0.42], [0.23, 0.55], [0, 0.6], [-0.23, 0.55], [-0.43, 0.42], [-0.56, 0.22]], "size": 1.9, "color": "#e08c48" },
+    { "shape": "plate", "at": [0.66, 0, 0.6], "turn": [0, 90, 0], "points": [[-0.64, 0], [0.64, 0], [0.6, 0.24], [0.46, 0.45], [0.25, 0.59], [0, 0.64], [-0.25, 0.59], [-0.46, 0.45], [-0.6, 0.24]], "size": 0.2, "color": "#ffc83d", "repeat": { "mirror": "x" } },
+    { "shape": "box", "at": [0, 0, 0.6], "size": [1.72, 0.06, 1.0], "color": "#8a4c22" }
+  ] },
+  { "shape": "ball", "at": [0, 0.8, 0], "size": [0.86, 0.34, 0.5], "color": "#ffcf3a", "rough": 0.7 },
+  { "shape": "cylinder", "at": [-0.42, 1.06, 0.2], "turn": [50, 0, 20], "size": [0.15, 0.05], "color": "#fff1a8" },
+  { "shape": "cylinder", "at": [0.12, 1.1, 0.24], "turn": [62, 0, -14], "size": [0.15, 0.05], "color": "#fff1a8" },
+  { "shape": "cylinder", "at": [0.5, 1.02, -0.05], "turn": [20, 0, -40], "size": [0.15, 0.05], "color": "#fff1a8" },
+  { "shape": "cylinder", "at": [-0.1, 1.16, -0.12], "turn": [-20, 0, 24], "size": [0.15, 0.05], "color": "#fff1a8" },
+  { "shape": "ball", "at": [-0.14, 1.08, 0.32], "size": 0.12, "color": "#ff4a5e", "glow": 1, "blink": true },
+  { "shape": "ball", "at": [0.42, 1.03, 0.28], "size": 0.12, "color": "#4ae0ff", "glow": 1, "blink": true },
+  { "shape": "ball", "at": [-0.6, 0.98, 0.08], "size": 0.11, "color": "#5dff9a", "glow": 1, "blink": true },
+  { "shape": "cylinder", "at": [0.95, 0.04, 0.86], "turn": [8, 0, 6], "size": [0.17, 0.06], "color": "#ffd83d" },
+  { "shape": "cylinder", "at": [-0.5, 0.04, 0.92], "size": [0.17, 0.06], "color": "#ffd83d" },
+  { "shape": "cylinder", "at": [0.36, 0.05, 0.98], "turn": [0, 0, 8], "size": [0.17, 0.06], "color": "#ffd83d" },
+  { "shape": "sparks", "at": [0, 1.6, 0.05], "size": [0.7, 0.86, 1.1], "color": ["#fff6c8", "#ffd83d", "#ffb03c"], "count": 110, "speed": 0.8, "chars": "*+.'" }
+] }
