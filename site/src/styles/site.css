@@ -1,0 +1,275 @@
+/* An old manual, read on an old terminal: one typeface in one size, one ink on one ground, thick lines, square corners.
+   The layout writes --ground and --ink, taken from the engine. The rest is mixed from those two. */
+@font-face { font-family: VT323; src: url('@fontsource/vt323/files/vt323-latin-400-normal.woff2') format('woff2'); font-display: swap }
+/* what the terminal's typeface does not have, at its size */
+@font-face { font-family: Rest; src: local('Menlo'), local('Consolas'), local('DejaVu Sans Mono'), local('Courier New'); size-adjust: 66% }
+:root {
+  --soft: color-mix(in srgb, var(--ink), var(--ground) 32%); --line: color-mix(in srgb, var(--ground), var(--ink) 45%);
+  --accent: light-dark(#d8432a, #ff8a6b); --paint: light-dark(#a3301c, #ffc46b);
+  --in: 7ch; --sub: 3ch; /* how far a manual sets its text in, and its smaller headings */
+}
+/* on the strong grounds, words fade less */
+[data-theme=cobalt] { --soft: color-mix(in srgb, var(--ink), var(--ground) 24%) }
+[data-theme=rose] { --soft: color-mix(in srgb, var(--ink), var(--ground) 20%) }
+[data-theme=tomato] { --soft: var(--ink); --accent: #ffd98a; --paint: #fff59e }
+
+* { box-sizing: border-box; min-width: 0; font-variant-ligatures: none } /* one character, one cell */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; --row: 0px }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 22px/26px VT323, Rest, monospace }
+header, #look, main, footer { padding-inline: max(20px, 2.4vw, 50% - 700px) }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+main { padding-top: 20px }
+main:focus { outline: 0 }
+input, select, button, textarea { font: inherit; color: inherit; border-radius: 0; margin: 0 }
+button { cursor: pointer }
+[hidden], html:not(.js) :is(.js-only, .copy, spinning-ascii:empty) { display: none !important }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+spinning-ascii { display: block; aspect-ratio: 5 / 4 }
+.still { margin: 0; text-align: center; font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: calc(100cqw / 72 / .61); line-height: 1.2; overflow: hidden }
+:has(> spinning-ascii > noscript) { container-type: inline-size }
+
+/* words */
+h1, h2, h3, h4, p, ul, ol, dl { margin: 0 }
+code { font: inherit }
+h1 { font: inherit; container-type: inline-size }
+h2, h3, h4 { font-size: inherit; line-height: inherit; font-weight: 700 }
+h2 { margin-top: 52px; text-transform: uppercase }
+h2 a { text-decoration: none }
+h2 a:hover::after { content: ' #' / ''; color: var(--soft) }
+h3 { margin-top: 38px }
+p, ul, ol, .note { max-width: 74ch; text-wrap: pretty }
+p { margin-top: 13px }
+ul, ol { margin-top: 13px; padding-left: 3ch }
+li + li { margin-top: 6px }
+li::marker { color: var(--soft) }
+ul { list-style: '- ' }
+a, .link { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 2px; text-underline-offset: 4px }
+a:hover, .link:hover { text-decoration-color: var(--ink) }
+.link { padding: 0; border: 0; background: none; min-height: 44px }
+b { font-weight: 700 }
+:not(pre) > code { color: var(--paint); overflow-wrap: break-word }
+.note { border-left: 2px solid var(--ink); padding-left: 2ch }
+.grid + .note { margin-top: 40px }
+.skip { position: absolute; left: -999px; z-index: 3; background: var(--ink); color: var(--ground); padding: 8px 12px }
+.skip:focus { left: 8px; top: 8px }
+
+/* The title: one character for each dot, as wide as there is room for. A character of VT323 is .4 of its size wide. */
+.banner { display: flex; flex-wrap: wrap; gap: .5em 2em; font-size: min(var(--most, 24px), 100cqw / var(--all) / .405); line-height: .64; white-space: pre }
+
+/* a manual: headings at the edge, text set in */
+.manual > :not(h2) { margin-left: var(--in) }
+.manual > h3 { margin-left: var(--sub) }
+.manual > h2 + * { margin-top: 0 }
+.manual > h2 + .code { margin-top: 20px }
+
+/* top and bottom */
+header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 4ch; padding-block: 10px }
+header :is(a, button) { padding: 7px 1ch; text-decoration: none }
+header button { border: 0; background: none }
+.name { margin-left: -1ch }
+.name span { color: var(--soft) }
+header nav { display: flex; flex-wrap: wrap; gap: 0 1ch; margin-right: -1ch }
+header :is(a, button):hover { text-decoration: underline; text-decoration-color: var(--ink); text-decoration-thickness: 2px }
+header nav :is(a, button):not([aria-current], [aria-expanded=true], :hover) { color: var(--soft) }
+#look-open::after { content: ' +' / '' }
+#look-open[aria-expanded=true]::after { content: ' -' / '' }
+.looked #look-open::before { content: '*' / 'changed: '; margin-left: -1ch }
+/* where you are, or what is chosen: [so], in the room the padding leaves */
+:is(header, #contents) [aria-current], .made-row [aria-pressed=true] { position: relative; text-decoration: none }
+:is(header, #contents) [aria-current]::before, .made-row [aria-pressed=true]::before { content: '[' / ''; position: absolute; margin-left: -1ch }
+:is(header, #contents) [aria-current]::after, .made-row [aria-pressed=true]::after { content: ']' / ''; position: absolute }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 4ch; padding-block: 90px 24px }
+
+/* code sits in a frame, with its name and its copy button set into the top line */
+.code { position: relative; margin-top: 26px; max-width: 100ch; border: 2px solid var(--line) }
+.code b { font-weight: inherit; color: var(--paint) }
+.code pre { margin: 0; padding: 16px 2ch 12px; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere }
+.code .tag span { display: inline-block; max-width: 100% }
+.code .title, .copy { position: absolute; top: -14px; height: 26px; line-height: 26px; padding: 0 1ch; background: var(--ground) }
+.code .title { left: 1ch; max-width: calc(100% - 10ch); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft) }
+.copy { right: 1ch; border: 0; text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 2px; text-underline-offset: 4px }
+.copy::after { content: ''; position: absolute; inset: -9px -8px }
+.copy:hover { text-decoration-color: var(--ink) }
+
+table { width: calc(100% - var(--in)); max-width: 84ch; margin-top: 18px; border-collapse: collapse }
+th, td { padding: 6px 3ch 6px 0; text-align: left; vertical-align: top; border-bottom: 2px solid var(--line) }
+th { border-color: var(--ink); font-weight: 700 }
+td:first-child { width: 24ch }
+td:first-child code { white-space: nowrap }
+
+/* an example that runs: the code on the left, what it does on the right */
+.live { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); margin-top: 26px; border: 2px solid var(--line) }
+.live .code { margin: 0; border: 0 }
+.live .code:not(:last-child) pre { padding-bottom: 22px }
+.live .codes { border-right: 2px solid var(--line) }
+.live .code + .code { border-top: 2px solid var(--line) }
+.result { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 16px; padding: 20px }
+.result spinning-ascii { width: min(300px, 100%) }
+.result:has(> spinning-ascii + spinning-ascii) spinning-ascii { width: 162px }
+.result a { display: block; text-align: center }
+.result .badge:not(spinning-ascii) { padding: 4px 1ch }
+.manual > .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)) }
+.pick { display: inline-flex; align-items: center; gap: 1ch; margin-top: 12px }
+input[type=color] { width: 6ch; height: 26px; padding: 0; border: 2px solid var(--line); background: none; cursor: pointer }
+
+/* figures side by side */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 38px 32px; margin-top: 26px }
+.tile { display: flex; flex-direction: column }
+.tile :is(h3, h4) { margin-top: 10px }
+.tile p { margin-top: 0; color: var(--soft) }
+.tile .code + p { margin-top: 10px }
+.tile .links { display: flex; flex-wrap: wrap; gap: 0 2ch; color: inherit }
+
+/* every figure by name, like the index of a manual */
+.index { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 3ch; margin-top: 16px }
+.index dt::before { content: '|-- ' / ''; color: var(--soft) }
+.index dt:last-of-type::before { content: '`-- ' / '' }
+.index dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 2ch }
+
+/* home */
+/* The first screen holds the title, the text and the figure, in a low window too. */
+.home main { padding-top: 12px }
+.home h1 { --most: max(14px, 4.4svh); grid-area: title }
+.first { display: grid; grid-template: "title show" auto "text show" 1fr / minmax(0, 6fr) minmax(0, 5fr); gap: 0 40px }
+.first .manual { grid-area: text }
+.first h2 { margin-top: 20px }
+.show { grid-area: show; display: flex; flex-direction: column; height: clamp(290px, 100svh - 92px - var(--row), 720px); text-align: center }
+#hero { flex: 1; min-height: 0; aspect-ratio: auto }
+.steps .code { margin-top: 21px }
+.steps .code:first-child { margin-top: 15px }
+.steps pre { padding-block: 12px 8px }
+.made-row { align-self: center }
+.made-row .link { min-height: 32px; padding: 0 1ch }
+.wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 26px }
+.wall div { position: relative }
+.wall spinning-ascii { aspect-ratio: 3 / 2 }
+.wall a { display: inline-flex; align-items: center; min-height: 44px; margin: 0 16px 6px; text-decoration-color: currentColor }
+.facts { display: grid; grid-template-columns: 12ch minmax(0, 74ch); gap: 13px 2ch }
+.facts dt { font-weight: 700 }
+.facts dd { margin: 0 }
+
+/* docs and make */
+.head p { margin-top: 22px }
+.with-figure { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 32px; align-items: center }
+.beside { display: grid; grid-template-columns: 32ch minmax(0, 1fr); gap: 3ch }
+#contents { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 24px 0 20px 1px }
+#contents div + div { margin-top: 13px }
+#contents ul { list-style: none; margin: 0; padding: 0; max-width: none }
+#contents li { display: flex; margin: 0 }
+#contents li::before { content: '|--' / ''; color: var(--soft) }
+#contents li:last-child::before { content: '`--' / '' }
+#contents a { padding: 0 1ch; text-decoration: none }
+#contents a:hover { text-decoration: underline; text-decoration-thickness: 2px }
+.beside h2:first-child { margin-top: 24px }
+.grounds { border: 2px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(22ch, 1fr)); max-width: 84ch; padding: 0; list-style: none }
+.grounds li { margin: 0; padding: 14px 2ch }
+
+/* the settings of every figure: a box with its name in the top line, that stays in view while it is open */
+#look { display: none }
+.tuning #look { display: block; background: var(--ground) }
+.tuning body:not(.studio) #look { position: sticky; top: 0; z-index: 2; padding-block: 16px 2px }
+.box { position: relative; border: 2px solid var(--line); padding: 14px 1ch 10px 2ch; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 63ch), 1fr)); gap: 0 4ch }
+.box > .title, .box > .ends { position: absolute; top: -14px; height: 26px; line-height: 26px; background: var(--ground); padding: 0 1ch }
+.box > .title { left: 1ch; color: var(--soft) }
+.box > .ends { right: 1ch; display: flex; gap: 2ch }
+.box .link { min-height: 0; line-height: 26px; position: relative }
+.box .link::after { content: ''; position: absolute; inset: -6px -8px }
+.field { display: flex; align-items: baseline }
+.label { flex: none; width: 9ch }
+.choices { display: flex; flex-wrap: wrap; align-items: baseline }
+.choice { position: relative; padding: 0 1ch; color: var(--soft); cursor: pointer }
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+.choice:hover { text-decoration: underline; text-decoration-color: var(--ink); text-decoration-thickness: 2px }
+.choice:has(:checked) { color: var(--ink); text-decoration: none }
+.choice:has(:checked)::before { content: '[' / ''; position: absolute; margin-left: -1ch }
+.choice:has(:checked)::after { content: ']' / ''; position: absolute }
+.choice:has(:focus-visible) { outline: 2px solid var(--ink) }
+/* a blank to fill in, and a block of the colour itself */
+[name=typed] { width: 11ch; height: 24px; padding: 0; border: 0; border-bottom: 2px solid var(--line); background: none }
+[name=typed]:focus { outline: 0; border-color: var(--ink) }
+.choices input[type=color] { width: 3ch; height: 18px; padding: 0; border: 0; align-self: center; appearance: none }
+input[type=color]::-webkit-color-swatch-wrapper { padding: 0 }
+input[type=color]::-webkit-color-swatch { border: 0; border-radius: 0 }
+input[type=color]::-moz-color-swatch { border: 0; border-radius: 0 }
+.dial { position: relative; white-space: pre }
+.dial:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px }
+.dial input { position: absolute; inset: 0 1ch; width: 13ch; height: 100%; margin: 0; appearance: none; background: none; opacity: 0; cursor: ew-resize }
+.dial input::-webkit-slider-thumb { appearance: none; width: 1ch; height: 26px }
+.dial input::-moz-range-thumb { width: 1ch; height: 26px; border: 0 }
+output { padding-left: 1ch; color: var(--soft) }
+.tuning main { padding-top: 20px }
+.looked .made .tile > p:not(.links) { display: none } /* what the AI chose, which no longer shows */
+.made + .made { margin-top: 56px }
+.made { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; align-items: start }
+.made .grid { grid-column: span 2; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); margin-top: 14px }
+
+/* the editor */
+.panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 32px; align-items: center }
+.editor > .from { margin-top: 18px }
+.panes .code { max-width: none }
+textarea { display: block; width: 100%; height: 440px; padding: 16px 2ch; border: 0; background: none; resize: vertical; white-space: pre-wrap; overflow: auto; tab-size: 2 }
+#verdict { white-space: pre-line; min-height: 26px }
+#verdict.bad { font-weight: 700 }
+
+@media (min-width: 1101px) { .tuning { scroll-padding-top: calc(var(--row) + 24px) } .tuning #contents { top: var(--row); max-height: calc(100vh - var(--row)) } }
+@media (max-width: 1100px) {
+  .beside { grid-template-columns: minmax(0, 1fr) }
+  #contents { position: static; max-height: none; columns: 2 }
+  #contents div { break-inside: avoid; margin: 0; padding-bottom: 13px }
+  #contents a { padding-block: 3px }
+  #contents [aria-current]::before, #contents [aria-current]::after { content: none }
+  .tuning body:not(.studio) #look { position: static }
+}
+@media (max-width: 900px) {
+  header nav { gap: 0 }
+  .live, .panes, .made { grid-template-columns: minmax(0, 1fr) }
+  .made .grid { grid-column: auto }
+  .live .codes { border-right: 0; border-bottom: 2px solid var(--line) }
+}
+/* one column, unless the window is a phone on its side */
+@media (max-width: 639px), (max-width: 900px) and (min-height: 501px) {
+  .first { grid-template: "title" "show" "text" / minmax(0, 1fr) }
+  .show { height: clamp(300px, 50svh, 560px); margin-top: 12px }
+  html:not(.js) .show { height: auto }
+}
+/* a low window: the same lines, closer together */
+@media (max-height: 700px) and (min-width: 640px) {
+  .home main { padding-top: 4px }
+  .first { line-height: 24px }
+  .first h2 { margin-top: 12px }
+  .steps .code { margin-top: 18px }
+  .steps .code:first-child { margin-top: 13px }
+  .steps pre { padding-block: 10px 6px }
+}
+@media (max-width: 600px) {
+  :root { --in: 2ch; --sub: 1ch }
+  body { font-size: 20px; line-height: 24px }
+  .banner { font-size: min(var(--most, 24px), 100cqw / var(--word) / .405) }
+  .with-figure, .facts, .index { grid-template-columns: minmax(0, 1fr) }
+  .index { gap: 0 } .index dd { padding: 0 0 8px 4ch }
+  .facts { gap: 0 }
+  .facts dd + dt { margin-top: 13px }
+  .with-figure spinning-ascii { max-width: 300px }
+  .wall { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .wall div:last-child:nth-child(odd) { grid-column: 1 / -1 }
+  .wall a { margin-inline: 10px }
+  td:first-child { width: auto }
+  #contents { column-gap: 2ch }
+  .made-row { margin-top: 4px }
+  .made-row .link { padding-inline: .6ch }
+  #contents li:nth-child(n)::before { content: none }
+  #contents a { padding-inline: 0 }
+  header { position: relative }
+  header nav { margin-left: -1ch }
+  header nav a { padding-inline: clamp(4px, (100vw - 272px) / 12, 1ch) }
+  #look-open { position: absolute; top: 10px; right: 12px }
+}
+/* fingers need more room than a pointer */
+@media (pointer: coarse) {
+  .field { min-height: 40px }
+  .label { padding-block: 7px }
+  .desk section .link { min-height: 40px; line-height: 40px }
+  .choice, .dial { padding-block: 7px }
+  .dial input { inset-block: 0 }
+  [name=typed] { height: 32px }
+}

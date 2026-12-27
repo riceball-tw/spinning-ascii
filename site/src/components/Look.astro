@@ -1,0 +1,65 @@
+---
+// The theme of the site and the settings of every figure on it: a box under the header, closed until someone opens it. In the studio it is always at hand.
+import { CHARSETS, GROUNDS } from '../data'
+import Choice from './Choice.astro'
+const letters: Record<string, string> = { binary: '0/1' }, inks: [string, string][] = [['#e8483a', 'red'], ['#e08a00', 'amber'], ['#22a052', 'green'], ['#3585e8', 'blue'], ['#e2509a', 'pink']]
+---
+<form id="look" aria-label="Settings for the whole site">
+  <div class="box">
+    <span class="title" aria-hidden="true">Settings</span>
+    <span class="ends"><button type="reset" class="link">reset</button><button type="button" class="link" id="look-close" aria-label="close the settings">close</button></span>
+    <Choice name="theme" label="Theme" of={[['', 'auto'], ...Object.keys(GROUNDS).map((g): [string, string] => [g, g])]} />
+    <Choice name="tones" label="Colours" of={[['', 'own'], ['currentColor', 'text'], ...inks, ['other', 'other']]}><input type="color" name="color" value="#8f6bff" aria-label="The other colour" /></Choice>
+    <Choice name="chars" label="Letters" of={[...Object.keys(CHARSETS).map((k): [string, string] => [k === 'all' ? '' : k, letters[k] ?? k]), ['own', 'own']]}><input name="typed" value=".:+#@" maxlength="40" aria-label="Your own letters" autocomplete="off" autocapitalize="off" spellcheck="false" /></Choice>
+    <Choice name="cell" label="Size" of={[['', 'auto'], ['4', 'fine'], ['9', 'big'], ['14', 'huge']]} />
+    <div class="field">
+      <label class="label" for="look-speed">Speed</label>
+      <span class="choices"><span class="dial"><span aria-hidden="true"></span><input type="range" id="look-speed" name="speed" min="-3" max="3" step=".5" value="1" /></span><output for="look-speed"></output></span>
+    </div>
+    <Choice name="bounce" label="Bounce" of={[['', 'off'], ['on', 'on']]} />
+  </div>
+</form>
+
+<script>
+  import { $ } from '../scripts/dom'
+  import { change, look } from '../scripts/look'
+
+  const root = document.documentElement, form = $<HTMLFormElement>('#look')!, button = $('#look-open')!, at = (name: string) => form.elements.namedItem(name) as HTMLInputElement
+  const speeds: Record<string, string> = { 0: 'still', 1: 'normal' }
+
+  // <------|-#---->: the slider is drawn in characters, one for each step, and the real one lies over it unseen
+  function dial() {
+    const speed = at('speed'), v = +speed.value, steps = Array.from({ length: 13 }, (_, i) => i === (v + 3) * 2 ? '#' : i === 6 ? '|' : '-')
+    $('.dial span', form)!.textContent = `<${steps.join('')}>`; $('output', form)!.textContent = speeds[v] ?? String(v)
+    speed.setAttribute('aria-valuetext', speeds[v] ?? (v < 0 ? `${-v}, backwards` : String(v)))
+  }
+  // shows the look as it is: chosen on an earlier page, or come with a link
+  function fill() {
+    const has = (name: string, value: string) => [...form.querySelectorAll<HTMLInputElement>(`[name=${name}]`)].some(i => i.value === value)
+    const { theme = '', color = '', chars = '', cell = '', speed = 1, bounce } = look
+    at('theme').value = theme; at('cell').value = String(cell); at('speed').value = String(speed); at('bounce').value = bounce ? 'on' : ''
+    at('tones').value = has('tones', color) ? color : 'other'; if (color && !has('tones', color)) at('color').value = color
+    at('chars').value = has('chars', chars) ? chars : 'own'; if (chars && !has('chars', chars)) at('typed').value = chars
+    dial()
+  }
+  fill(); root.addEventListener('look', fill)
+
+  form.oninput = e => {
+    if (e.target === at('color')) at('tones').value = 'other'
+    if (e.target === at('typed')) at('chars').value = 'own'
+    const tones = at('tones').value, chars = at('chars').value, speed = +at('speed').value; dial()
+    change({
+      theme: at('theme').value || undefined, color: tones === 'other' ? at('color').value : tones || undefined, chars: chars === 'own' ? at('typed').value.trim() ? at('typed').value : undefined : chars || undefined,
+      cell: +at('cell').value || undefined, speed: speed === 1 ? undefined : speed, bounce: !!at('bounce').value || undefined,
+    })
+  }
+  form.onsubmit = e => e.preventDefault()
+  form.onreset = () => setTimeout(() => { dial(); change({ theme: undefined, color: undefined, chars: undefined, cell: undefined, speed: undefined, bounce: undefined }) })
+
+  // open or closed, and still so on the next page
+  function open(yes: boolean) { root.classList.toggle('tuning', yes); button.setAttribute('aria-expanded', String(yes)); try { sessionStorage.setItem(root.dataset.tuning!, yes ? 'yes' : 'no') } catch {} }
+  button.setAttribute('aria-expanded', String(root.classList.contains('tuning')))
+  button.onclick = () => { open(!root.classList.contains('tuning')); if (root.classList.contains('tuning')) form.scrollIntoView({ block: 'nearest' }) }
+  $('#look-close')!.onclick = () => { open(false); button.focus() }
+  new ResizeObserver(() => root.style.setProperty('--row', `${form.offsetHeight}px`)).observe(form)
+</script>

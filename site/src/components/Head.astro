@@ -1,0 +1,6 @@
+---
+import Banner from './Banner.astro'
+interface Props { banner: string; title: string; figure?: string }
+const { banner, title, figure } = Astro.props
+---
+<div class:list={['head', { 'with-figure': figure }]}><div><Banner text={banner} title={title} /><p><slot /></p></div>{figure && <spinning-ascii figure={figure}></spinning-ascii>}</div>

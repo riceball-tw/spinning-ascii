@@ -1,0 +1,10 @@
+---
+// One setting as a line of words, like a form on an old terminal: the chosen one is [set] so. The words are ordinary radio buttons.
+/** Each value and its word, the usual one first. */
+interface Props { name: string; label: string; of: [value: string, word: string][] }
+const { name, label, of } = Astro.props
+---
+<div class="field" role="radiogroup" aria-label={label}>
+  <span class="label" aria-hidden="true">{label}</span>
+  <span class="choices">{of.map(([value, word], i) => <label class="choice"><input type="radio" name={name} value={value} checked={!i} />{word}</label>)}<slot /></span>
+</div>

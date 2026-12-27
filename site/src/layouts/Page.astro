@@ -1,0 +1,80 @@
+---
+// Every page. A page in Markdown gives its title and the rest in its frontmatter, and gets its head and contents from here.
+import type { MarkdownHeading } from 'astro'
+import vt323 from '@fontsource/vt323/files/vt323-latin-400-normal.woff2?url'
+import library from '../../../package.json'
+import Contents from '../components/Contents.astro'
+import Head from '../components/Head.astro'
+import Link from '../components/Link.astro'
+import Look from '../components/Look.astro'
+import { GROUNDS, REPO } from '../data'
+import { url } from '../url'
+import '../styles/site.css'
+
+interface About { title: string; description: string }
+interface Written extends About { heading: string; lead: string; figure: string; /** Where each group of the contents begins: the id of its first heading, and the group's name. */ groups: Record<string, string> }
+type Props = About | { frontmatter: Written; headings: MarkdownHeading[] }
+const written = 'frontmatter' in Astro.props ? Astro.props : undefined
+const { title, description } = 'frontmatter' in Astro.props ? Astro.props.frontmatter : Astro.props, name = title.toLowerCase(), full = name === 'home' ? 'Spinning ASCII' : `${title} | Spinning ASCII`
+const pages = { '/': 'Home', '/docs/': 'Docs', '/figures/': 'Figures', '/make/': 'Make', '/studio/': 'Studio' }
+
+// The page wears one of the engine's own grounds: the theme chosen in the settings, or else paper, and spruce in the dark.
+const light = (hex: string) => [1, 3, 5].reduce((sum, i) => sum + parseInt(hex.slice(i, i + 2), 16), 0) > 420
+const wear = (g: string, on = '') => `:root${on} { --ground: ${GROUNDS[g].ground}; --ink: ${GROUNDS[g].ink}; color-scheme: ${light(GROUNDS[g].ground) ? 'light' : 'dark'} }`
+const themes = `${wear('paper')} @media (prefers-color-scheme: dark) { ${wear('spruce')} } ${Object.keys(GROUNDS).map(g => wear(g, `[data-theme=${g}]`)).join(' ')}`
+---
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    {/* what a chat shows when somebody pastes a link */}
+    <meta property="og:type" content="website" /><meta property="og:site_name" content="Spinning ASCII" /><meta property="og:title" content={full} /><meta property="og:description" content={description} />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} /><meta property="og:image" content={new URL(url('/card.png'), Astro.site)} /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A cat drawn in coloured characters on blue, above a line to type on" /><meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href={url('/icon.svg')} />
+    <link rel="preload" href={vt323} as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={themes} />
+    <script is:inline define:vars={{ page: name }}>{
+      // before the first paint: the theme, and whether the settings are open. The studio wears the colours of its figure, and keeps its own word on the settings
+      const r = document.documentElement, studio = page === 'studio', key = `spinning-ascii-tuning${studio ? '-studio' : ''}`; let open
+      try {
+        open = sessionStorage.getItem(key); let { theme } = JSON.parse(localStorage.getItem('spinning-ascii-look')) ?? {}
+        if (studio) theme = location.hash ? /&theme=(\w+)/.exec(location.hash)?.[1] : theme || JSON.parse(localStorage.getItem('spinning-ascii'))?.ground || 'spruce'
+        if (theme) r.dataset.theme = theme
+      } catch {}
+      r.dataset.tuning = key; r.classList.add('js'); r.classList.toggle('tuning', open ? open === 'yes' : page === 'figures' && innerWidth > 900 || studio && innerWidth >= 1200)
+    }</script>
+  </head>
+  <body class={name}>
+    <a class="skip" href="#main">Skip to the content</a>
+    <header>
+      <Link class="name" href="/">SPINNING-ASCII <span>v{library.version}</span></Link>
+      <nav aria-label="Pages">
+        {Object.entries(pages).map(([path, page]) => <Link href={path} aria-current={page === title ? 'page' : undefined}>{page}</Link>)}
+        <a href={REPO}>GitHub</a>
+        <button type="button" class="js-only" id="look-open" aria-controls="look" aria-expanded="false">Settings</button>
+      </nav>
+    </header>
+    {name !== 'studio' && <Look />}
+    <main id="main" tabindex="-1">
+      {written
+        ? <><Head banner={title} title={written.frontmatter.heading} figure={written.frontmatter.figure}>{written.frontmatter.lead}</Head><div class="beside"><Contents headings={written.headings} groups={written.frontmatter.groups} /><div class="manual"><slot /></div></div></>
+        : <slot />}
+    </main>
+    {name !== 'studio' && <footer><span>MIT licence</span><a href={REPO}>Source on GitHub</a></footer>}
+    <output id="said" class="sr"></output>
+    <script>
+      import type { Figure } from 'spinning-ascii'
+      import { add } from 'spinning-ascii/tag'
+      import { wear } from '../scripts/look'
+
+      const made = import.meta.glob<Figure>('../examples/*.json', { eager: true, import: 'default' })
+      for (const [file, figure] of Object.entries(made)) add(file.split('/').pop()!.replace('.json', ''), figure)
+      wear()
+    </script>
+  </body>
+</html>

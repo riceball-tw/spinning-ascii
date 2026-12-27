@@ -1,0 +1,7 @@
+---
+import type { HTMLAttributes } from 'astro/types'
+import { url } from '../url'
+type Props = HTMLAttributes<'a'> & { href: string }
+const { href, ...rest } = Astro.props
+---
+<a href={url(href)} {...rest}><slot /></a>

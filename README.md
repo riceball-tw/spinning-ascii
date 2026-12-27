@@ -72,7 +72,7 @@ const mug: Figure = { parts: [{ shape: 'cylinder', size: [0.4, 1], color: '#e255
 
 | You give it | You get |
 | --- | --- |
-| `cat` `computer` `rocket` `coffee machine` `tree` `donut` `planet` `heart` `helix` | a built-in figure |
+| `cat` `computer` `rocket` `tree` `donut` … | a built-in figure: `tree`, `donut`, `planet`, `heart`, `helix` and [the ones in this folder](figures) |
 | any other words, any script, any emoji | the letters as a solid block |
 | `mon 3, tue 5, wed 9` | one pillar per number |
 | figure JSON | [any object](skills/spin-create/format.md) |
@@ -125,6 +125,8 @@ It fills its parent's width at 5:4; size it with CSS. A figure is built when it 
 ## Working on it
 
 Written in TypeScript; needs Node 22.18 or later to work on, 18 or later to use. `npm install`, then `npm run build` and `npm test`, which checks the types too. The build writes `dist/` (the package and its types), `index.html` (the studio), and the skill's copies of the engine. To add a built-in figure, save its JSON in `figures/` and build.
+
+The website is in `site/`, made with Astro: `pnpm install` and `pnpm dev` there.
 
 ## Licence
 

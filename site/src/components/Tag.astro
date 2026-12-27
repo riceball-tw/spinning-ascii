@@ -1,0 +1,7 @@
+---
+import { showTag } from '../scripts/tag'
+import Frame from './Frame.astro'
+interface Props { tag: string; title?: string; what?: string }
+const { tag, title, what } = Astro.props
+---
+<Frame title={title} what={what}><pre class="tag"><code set:html={showTag(tag)} /></pre></Frame>

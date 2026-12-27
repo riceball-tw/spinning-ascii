@@ -1,0 +1,29 @@
+---
+// A title in the letters of the Unix `banner` command, which printed them on paper in the 1970s. A screen reader gets the words.
+interface Props { text: string; title: string }
+const { text, title } = Astro.props
+
+const LETTERS: Record<string, string> = {
+  A: '   #   |  # #  | #   # |#     #|#######|#     #|#     #',
+  C: ' ##### |#     #|#      |#      |#      |#     #| ##### ',
+  D: '###### |#     #|#     #|#     #|#     #|#     #|###### ',
+  E: '#######|#      |#      |#####  |#      |#      |#######',
+  F: '#######|#      |#      |#####  |#      |#      |#      ',
+  G: ' ##### |#     #|#      |#  ####|#     #|#     #| ##### ',
+  I: '###| # | # | # | # | # |###',
+  K: '#    # |#   #  |#  #   |###    |#  #   |#   #  |#    # ',
+  M: '#     #|##   ##|# # # #|#  #  #|#     #|#     #|#     #',
+  N: '#     #|##    #|# #   #|#  #  #|#   # #|#    ##|#     #',
+  O: ' ##### |#     #|#     #|#     #|#     #|#     #| ##### ',
+  P: '###### |#     #|#     #|###### |#      |#      |#      ',
+  R: '###### |#     #|#     #|###### |#   #  |#    # |#     #',
+  S: ' ##### |#     #|#      | ##### |      #|#     #| ##### ',
+  U: '#     #|#     #|#     #|#     #|#     #|#     #| ##### ',
+}
+const words = text.toUpperCase().split(' ').map(word => {
+  const letters = [...word].map(c => { if (!LETTERS[c]) throw new Error(`Banner.astro has no letter ${c} yet`); return LETTERS[c].split('|') })
+  return letters[0].map((_, row) => letters.map(l => l[row]).join(' '))
+})
+const wide = words.map(w => w[0].length), gap = 5
+---
+<h1><span class="sr">{title}</span><span class="banner" aria-hidden="true" style={`--word: ${Math.max(...wide)}; --all: ${wide.reduce((a, b) => a + b + gap)}`}>{words.map(w => <span>{w.join('\n')}</span>)}</span></h1>

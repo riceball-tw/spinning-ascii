@@ -1,0 +1,18 @@
+---
+// A code box, with its name and its copy button set into the top line.
+interface Props { title?: string; what?: string }
+const { title, what = title ?? 'the code' } = Astro.props
+---
+<div class="code">{title && <span class="title">{title}</span>}<button type="button" class="copy" aria-label={`Copy ${what}`}>copy</button><slot /></div>
+
+<script>
+  import { $, say } from '../scripts/dom'
+
+  document.addEventListener('click', async e => {
+    const button = (e.target as Element).closest<HTMLElement>('.copy'); if (!button) return
+    const from = $('textarea, code', button.parentElement!)!, field = from instanceof HTMLTextAreaElement
+    try { await navigator.clipboard.writeText(field ? from.value : from.textContent!); button.textContent = 'copied'; say('Copied.') }
+    catch { field ? from.select() : getSelection()?.selectAllChildren(from); button.textContent = 'selected'; say('Selected. Copy it with your keyboard.') }
+    setTimeout(() => { button.textContent = 'copy' }, 1600)
+  })
+</script>

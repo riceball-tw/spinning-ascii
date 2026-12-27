@@ -1,0 +1,71 @@
+---
+import Banner from '../components/Banner.astro'
+import Link from '../components/Link.astro'
+import Snippet from '../components/Snippet.astro'
+import Tag from '../components/Tag.astro'
+import { best, cap, engine, groundOf, held, inWords, MADE, names, size, slug, spin } from '../data'
+import Page from '../layouts/Page.astro'
+import { toTag } from '../../../src/engine.ts'
+
+const all = MADE.flatMap(m => m.show.map(s => ({ ...s, prompt: m.prompt, tag: toTag(s.name, s.look) }))), made = all.filter((h, i) => all.findIndex(o => o.name === h.name) === i), [first] = made
+---
+<Page title="Home" description="Spinning 3D objects drawn in ASCII, for any web page. Ask an AI for one, or use a built-in figure.">
+  <div class="first">
+    <Banner text="Spinning ASCII" title="Spinning ASCII" />
+    <div class="manual">
+      <h2>Name</h2>
+      <p>spinning-ascii - spinning 3D objects, drawn in ASCII, for any web page</p>
+      <h2>Synopsis</h2>
+      <div class="steps">
+        <Snippet code="npx skills add riceball-tw/spinning-ascii" lang="sh" title="Add the skill" what="the command" />
+        <Snippet code={first.prompt} title="Ask for a figure" what="the prompt" />
+        <Tag tag={first.tag} title="Get one tag" what="the tag" />
+      </div>
+      <h2>Description</h2>
+      <p>Describe an object to your coding agent. It draws the object, checks it from six sides and puts it in your site as one tag. Drag it to spin it, or move the pointer over it to pull it apart.</p>
+    </div>
+    <div class="show" data-follow>
+      <Fragment set:html={spin(first.name, first.look, ' id="hero"')} />
+      <p class="js-only made-row"><span id="made-label">Each was made with one prompt:</span><br /><span role="group" aria-labelledby="made-label">{made.map((m, i) => <>{' '}<button type="button" class="link" aria-pressed={i ? 'false' : 'true'} data-prompt={m.prompt} data-tag={m.tag}>{m.name}</button></>)}</span></p>
+    </div>
+  </div>
+
+  <section class="manual" aria-labelledby="built-in">
+    <h2 id="built-in">Figures</h2>
+    <p>{cap(inWords(names.length))} are built in{best.length < names.length && `, and here are ${inWords(best.length)} of them`}. Each has a background of its own, or sits straight on your page. <Link href="/figures/">See them all, with the tag to copy.</Link></p>
+    <div class="wall" data-follow>
+      {best.map(n => { const g = groundOf(n); return <div style={`--ascii-ground:${g.ground};background:${g.ground};color:${g.ink}`}><Fragment set:html={spin(n)} /><Link href={`/figures/#${slug(n)}`}>{n}</Link></div> })}
+    </div>
+  </section>
+
+  <section class="manual" aria-labelledby="facts">
+    <h2 id="facts">Notes</h2>
+    <dl class="facts">
+      <dt>Size</dt><dd>About {engine} KB gzipped for the engine, once, and 1 KB or less for each figure. One file with all {held} figures of this site in it is {size} KB. There are no dependencies.</dd>
+      <dt>Colours</dt><dd>Two CSS variables, <code>--ascii-color</code> and <code>--ascii-ground</code>. They can point at the ones your site already has, so dark mode and hover need nothing extra. <Link href="/docs/#colours">How colours work</Link></dd>
+      <dt>Settings</dt><dd>Speed, letters, size and bounce are attributes on the tag, so one figure can look different in two places. <Link href="/docs/#settings">All the settings</Link></dd>
+      <dt>Input</dt><dd>A built-in name, any words, any emoji, a list of numbers, a picture, or a small JSON file that you or an AI can write. <Link href="/make/">The format</Link></dd>
+      <dt>Works in</dt><dd>Plain HTML, React with TypeScript, any other framework through the tag, and the terminal. <Link href="/docs/">Read the docs</Link></dd>
+      <dt>Manners</dt><dd>Figures off screen do no work, several on screen share a time budget, and they hold still for people who ask for less motion.</dd>
+    </dl>
+    <h2>See also</h2>
+    <p><Link href="/docs/">Docs</Link>, <Link href="/figures/">Figures</Link>, <Link href="/make/">Make</Link>, and <Link href="/studio/">the studio</Link>, where you can type anything, watch it spin and send it to a friend.</p>
+  </section>
+</Page>
+
+<script>
+  import { $, $$ } from '../scripts/dom'
+  import { tagOf, turn } from '../scripts/look'
+  import { showTag } from '../scripts/tag'
+
+  // each name shows what one prompt made
+  const names = $$<HTMLButtonElement>('[data-tag]'), [, prompt, tag] = $$('.steps code'), hero = $('#hero')!
+  for (const b of names) b.onclick = () => {
+    turn(hero, b.dataset.tag!)
+    for (const o of names) o.setAttribute('aria-pressed', String(o === b))
+    prompt.textContent = b.dataset.prompt!
+  }
+  // the tag beside it keeps up with the settings
+  const keep = () => { tag.innerHTML = showTag(tagOf(hero)) }
+  new MutationObserver(keep).observe(hero, { attributes: true, attributeFilter: ['figure', 'chars', 'cell', 'speed', 'bounce', 'style'] }); keep()
+</script>

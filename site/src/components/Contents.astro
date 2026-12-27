@@ -1,0 +1,20 @@
+---
+// The parts of a page, in groups. Beside the text it stays in view and marks the part being read.
+import type { MarkdownHeading } from 'astro'
+interface Props { headings: MarkdownHeading[]; groups: Record<string, string> }
+const { headings, groups } = Astro.props, contents: { group: string; parts: MarkdownHeading[] }[] = []
+for (const h of headings.filter(h => h.depth === 2)) { if (groups[h.slug]) contents.push({ group: groups[h.slug], parts: [] }); contents.at(-1)!.parts.push(h) }
+---
+<nav id="contents" aria-label="On this page">{contents.map(c => <div><b>{c.group}</b><ul aria-label={c.group}>{c.parts.map(h => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul></div>)}</nav>
+
+<script>
+  import { $$ } from '../scripts/dom'
+
+  const links = $$<HTMLAnchorElement>('#contents a'), heads = $$('main h2[id]')
+  let due = 0
+  function mark() {
+    const at = heads.findLast(h => h.getBoundingClientRect().top < innerHeight * .3)
+    for (const a of links) a.hash === `#${at?.id}` ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')
+  }
+  addEventListener('scroll', () => { due ||= requestAnimationFrame(() => { due = 0; mark() }) }, { passive: true }); mark()
+</script>

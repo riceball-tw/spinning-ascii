@@ -1,0 +1,26 @@
+{
+  "name": "spinning-ascii-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "library": "npm run build --prefix ..",
+    "predev": "npm run library",
+    "dev": "astro dev",
+    "prebuild": "npm run library",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.2.1",
+    "@fontsource/vt323": "^6.0.0",
+    "astro": "^7.5.3",
+    "spinning-ascii": "link:.."
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/react": "^19.3.4",
+    "shiki": "^4.8.2",
+    "typescript": "^6.0.3"
+  }
+}

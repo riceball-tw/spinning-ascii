@@ -1,0 +1,10 @@
+---
+// The same box for code that comes from a file or a string.
+import type { ComponentProps } from 'astro/types'
+import { Code } from 'astro:components'
+import { frame, theme } from '../code'
+import Frame from './Frame.astro'
+interface Props { code: string; lang?: ComponentProps<typeof Code>['lang']; title?: string; what?: string }
+const { code, lang, title, what } = Astro.props
+---
+<Frame title={title} what={what}><Code code={code.trim()} lang={lang} meta={title} theme={theme} transformers={[frame]} title={undefined} /></Frame>

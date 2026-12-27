@@ -1,0 +1,9 @@
+{ "name": "anchor", "ground": "paper", "tilt": 12, "front": true, "parts": [
+  { "shape": "ring", "at": [0, 1.62, 0], "turn": [90, 0, 0], "size": [0.3, 0.1], "color": "#c2452d" },
+  { "shape": "cylinder", "at": [0, 0.3, 0], "size": [0.14, 2.1], "color": "#c2452d" },
+  { "shape": "tube", "path": [[-0.68, 0.98, 0], [0.68, 0.98, 0]], "smooth": false, "size": 0.11, "color": "#7a2a1c" },
+  { "shape": "ball", "at": [0.7, 0.98, 0], "size": 0.17, "color": "#7a2a1c", "repeat": { "mirror": "x" } },
+  { "shape": "tube", "path": [[-1.05, -0.2, 0], [-0.78, -0.65, 0], [-0.4, -0.88, 0], [0, -0.95, 0], [0.4, -0.88, 0], [0.78, -0.65, 0], [1.05, -0.2, 0]], "size": 0.15, "color": "#c2452d" },
+  { "shape": "plate", "at": [1.08, -0.14, 0], "points": [[-0.34, -0.14], [0.08, 0.42], [0.27, -0.27], [0.02, -0.17]], "size": 0.22, "color": "#7a2a1c", "repeat": { "mirror": "x" } },
+  { "shape": "ball", "at": [0, -0.98, 0], "size": 0.22, "color": "#7a2a1c" }
+] }
